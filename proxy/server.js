@@ -3,6 +3,7 @@
 // 可以部署到阿里云函数计算（Web 函数，Node.js 18+），也可以在任何电脑上 `node server.js` 运行。
 const http = require('http');
 const JSCODE = process.env.AMAP_JSCODE || '';
+const WSKEY = process.env.AMAP_WS_KEY || '';   // 高德“Web服务”类型的 Key：查询完全在服务器上做
 const ALLOW = (process.env.ALLOW_ORIGIN || 'https://guiyuzheshang.github.io').split(',');
 const PORT = process.env.FC_SERVER_PORT || process.env.PORT || 9000;
 const ROUTES = [
@@ -16,8 +17,19 @@ http.createServer(async (req, res) => {
   const okOrigin = ALLOW.some(a => origin === a || referer.startsWith(a + '/'));
   if (okOrigin && origin) res.setHeader('Access-Control-Allow-Origin', origin);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-  if (req.url === '/' ) { res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'}); return res.end('mouchu proxy ok' + (JSCODE ? '' : '（还没设置 AMAP_JSCODE 环境变量）')); }
+  if (req.url === '/' ) { res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'}); return res.end('mouchu proxy ok' + (WSKEY ? '' : '（还没设置 AMAP_WS_KEY 环境变量）')); }
   if (!okOrigin) { res.writeHead(403); return res.end('forbidden'); }
+  // /search：直接在杭州的服务器上调用高德 Web 服务接口，手机只拿结果
+  if (req.url.startsWith('/search?')) {
+    if (!WSKEY) { res.writeHead(200, {'Content-Type':'application/json'}); return res.end(JSON.stringify({status:'0',info:'NO_WS_KEY'})); }
+    const q = new URL(req.url, 'http://x').searchParams;
+    const t = new URL('https://restapi.amap.com/v3/place/around');
+    t.searchParams.set('key', WSKEY);
+    for (const k of ['location','radius','types','page']) if (q.get(k)) t.searchParams.set(k, q.get(k));
+    t.searchParams.set('offset', '25'); t.searchParams.set('extensions', 'all'); t.searchParams.set('sortrule', 'distance');
+    try { const r = await fetch(t); res.writeHead(200, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}); return res.end(Buffer.from(await r.arrayBuffer())); }
+    catch (e) { res.writeHead(502); return res.end('upstream error'); }
+  }
   const route = ROUTES.find(([p]) => req.url.startsWith(p));
   if (!route || !JSCODE) { res.writeHead(404); return res.end('not found'); }
   const target = new URL(route[1] + req.url.slice(route[0].length));
