@@ -16,14 +16,17 @@ http.createServer(async (req, res) => {
   const okOrigin = ALLOW.some(a => origin === a || referer.startsWith(a + '/'));
   if (okOrigin && origin) res.setHeader('Access-Control-Allow-Origin', origin);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-  if (req.url === '/' ) { res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'}); return res.end('mouchu proxy ok'); }
+  if (req.url === '/' ) { res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'}); return res.end('mouchu proxy ok' + (JSCODE ? '' : '（还没设置 AMAP_JSCODE 环境变量）')); }
   if (!okOrigin) { res.writeHead(403); return res.end('forbidden'); }
   const route = ROUTES.find(([p]) => req.url.startsWith(p));
   if (!route || !JSCODE) { res.writeHead(404); return res.end('not found'); }
   const target = new URL(route[1] + req.url.slice(route[0].length));
   target.searchParams.set('jscode', JSCODE);
   try {
-    const r = await fetch(target, { headers: { 'User-Agent': req.headers['user-agent'] || 'mouchu' } });
+    // 把网页的来源转给高德，否则高德的“域名白名单”会拒绝
+    const h = { 'User-Agent': req.headers['user-agent'] || 'mouchu', 'Referer': referer || (ALLOW[0] + '/') };
+    if (origin) h['Origin'] = origin;
+    const r = await fetch(target, { headers: h });
     res.writeHead(r.status, { 'Content-Type': r.headers.get('content-type') || 'application/json', 'Cache-Control': 'no-store' });
     res.end(Buffer.from(await r.arrayBuffer()));
   } catch (e) { res.writeHead(502); res.end('upstream error'); }
