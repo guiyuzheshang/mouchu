@@ -159,10 +159,12 @@ const isNight=()=>{ const h=new Date().getHours(); return h>=19||h<6 };
 function activeCats(){ if(isNight()&&catSel.length>1&&catSel.includes('nature')) return catSel.filter(k=>k!=='nature'); return catSel }
 function renderCats(){
   const all=catSel.length===CKEYS.length;
-  $('catChips').innerHTML=CKEYS.map(k=>`<button class="chip ${!all&&catSel.includes(k)?'on':''}" data-c="${k}">${CATS[k].n}</button>`).join('')+`<button class="chip ${all?'on':''}" data-c="all">🎲 随便</button>`;
+  $('catChips').innerHTML=CKEYS.map(k=>`<button class="chip ${!all&&catSel.includes(k)?'on':''}" data-c="${k}">${CATS[k].n}</button>`).join('')+`<button class="chip ${all?'on':''}" data-c="all">🎲 随便</button>`
+    +`<button class="chip ${S.get('top',false)?'on':''}" data-c="top">⭐ 高分优先</button>`;
   $('nightHint').style.display=activeCats().length<catSel.length?'':'none';
 }
 $('catChips').onclick=e=>{ const c=e.target.dataset.c; if(!c) return;
+  if(c==='top'){ S.set('top',!S.get('top',false)); renderCats(); return }
   const all=catSel.length===CKEYS.length;
   if(c==='all') catSel=CKEYS.slice();
   else if(all) catSel=[c];
@@ -264,6 +266,8 @@ async function pickPlace(center,target){
   const byCat={}; cand.forEach(p=>(byCat[p.cat]=byCat[p.cat]||[]).push(p));
   // 饭店：有营业时间、确定开着的优先，不知道营业时间的只在没得选时才出
   if(byCat.food){ const sure=byCat.food.filter(p=>openAt(p.hours,eta(center,p))===true); if(sure.length) byCat.food=sure }
+  // 高分优先：先找 4.5 分以上，没有就 4.0 以上，再没有就不限
+  if(S.get('top',false)) for(const k in byCat){ for(const m of [4.5,4.0]){ const hi=byCat[k].filter(p=>p.rating>=m); if(hi.length){ byCat[k]=hi; break } } }
   const ks=Object.keys(byCat), list=byCat[ks[Math.floor(Math.random()*ks.length)]];
   return list[Math.floor(Math.random()*list.length)];
 }
