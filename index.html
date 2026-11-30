@@ -269,7 +269,7 @@ $('bBack1').onclick=()=>show('vHome');
 
 // ---------- 设置 ----------
 $('bSet').onclick=()=>{ $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); $('kSim').value=S.get('sim',''); show('vSet') };
-$('bSaveSet').onclick=()=>{ S.set('key',$('kKey').value.trim()); S.set('sec',$('kSec').value.trim()); S.set('arr',Math.max(10,+$('kArr').value||20)); S.set('sim',$('kSim').value.trim()); S.set('simHere',null); amapReady=null; refreshHome(); show('vHome'); toast('已保存') };
+$('bSaveSet').onclick=()=>{ const clean=v=>v.replace(/[^0-9a-zA-Z]/g,''); S.set('key',clean($('kKey').value)); S.set('sec',clean($('kSec').value)); S.set('arr',Math.max(10,+$('kArr').value||20)); S.set('sim',$('kSim').value.trim()); S.set('simHere',null); amapReady=null; refreshHome(); show('vHome'); toast('已保存') };
 $('bSetHome').onclick=async()=>{ try{ S.set('home',await getPos()); refreshHome(); toast('已设为家') }catch(e){ toast('定位失败') } };
 function refreshHome(){ $('bHome').style.display=S.get('home',null)?'':'none' }
 
