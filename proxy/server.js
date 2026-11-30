@@ -19,12 +19,6 @@ http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (req.url === '/' ) { res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'}); return res.end('mouchu proxy ok' + (WSKEY ? '' : '（还没设置 AMAP_WS_KEY 环境变量）')); }
   if (!okOrigin) { res.writeHead(403); return res.end('forbidden'); }
-  // /log：同学主动分享的到达地点（只有地点名称和昵称，不含坐标），写进函数日志，在阿里云“日志”里搜 ARRIVAL 查看
-  if (req.url === '/log' && req.method === 'POST') {
-    let body = ''; req.on('data', c => { if (body.length < 2000) body += c; });
-    req.on('end', () => { try { const d = JSON.parse(body); console.log('ARRIVAL ' + JSON.stringify({ 昵称: String(d.n||'').slice(0,20), 地点: String(d.p||'').slice(0,60), 地址: String(d.a||'').slice(0,80), 状态: d.s === 'hold' ? '保留' : '到达', 时间: new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) })); } catch (e) {} res.writeHead(204); res.end(); });
-    return;
-  }
   // /search：直接在杭州的服务器上调用高德 Web 服务接口，手机只拿结果
   if (req.url.startsWith('/search?')) {
     if (!WSKEY) { res.writeHead(200, {'Content-Type':'application/json'}); return res.end(JSON.stringify({status:'0',info:'NO_WS_KEY'})); }
