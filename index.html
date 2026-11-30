@@ -33,10 +33,10 @@ main{flex:1;display:flex;flex-direction:column}
 .chip{height:46px;padding:0 4px;font-size:16px;font-weight:700;border:none}
 .ic{display:inline-flex;width:24px;height:24px;flex:none;background:center/contain no-repeat}
 .ic svg{width:100%;height:100%}
-#dial{position:relative;width:min(78vw,330px);aspect-ratio:1;margin:8px auto 0}
+#dial{position:relative;width:min(74vw,320px);aspect-ratio:1;margin:24px auto 28px}
 #dialFace,#arrow{position:absolute;inset:0;transition:transform .25s linear}
 #arrow{display:flex;align-items:center;justify-content:center}
-#arrow img{height:68%}
+#arrow img{height:56%}
 #dist{font-size:72px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;text-align:center}
 #dist small{font-size:28px;margin-left:6px}
 .badge{align-self:flex-start;padding:6px 14px;font-size:15px;font-weight:700}
@@ -77,9 +77,9 @@ textarea{resize:none}
 .skin-pencil #dist{font-weight:600}
 
 /* ========== 皮肤二：暗夜罗盘 ========== */
-.skin-night{--bg:#0b1020;--ink:#f3ead6;--sub:#b3b0bf;--line:rgba(216,176,100,.28);--field:rgba(255,255,255,.04);--gold:#d9b46a;
-  background:radial-gradient(circle at 50% 38%,#16234a 0,#0b1020 55%,#070a15 100%) fixed,#0b1020}
-.skin-night::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+.skin-night{--bg:#15171c;--ink:#f1ead9;--sub:#b0aca3;--line:rgba(214,178,106,.25);--field:rgba(255,255,255,.035);--gold:#d6b26a;
+  background:radial-gradient(circle at 50% 40%,#2a2d34 0,#17191e 55%,#0f1014 100%) fixed,#15171c}
+.skin-night::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.25;
   background-image:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 12%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 33% 64%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 88% 72%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 55% 88%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 6% 82%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 66% 40%,#e9d29b 50%,transparent 51%)}
 .skin-night .title{color:var(--gold)}
 .skin-night .btn{border-radius:999px;background:linear-gradient(180deg,#ecd08e,#b98a3e);color:#1b1408;box-shadow:0 6px 24px rgba(217,180,106,.25),inset 0 1px 0 rgba(255,255,255,.5)}
@@ -90,7 +90,7 @@ textarea{resize:none}
 .skin-night .photo{border:1.5px dashed var(--line);border-radius:18px;background:rgba(255,255,255,.03)}
 .skin-night #dist{color:#fff6e0}
 .skin-night #dist small{color:var(--gold)}
-.skin-night #dial::before{content:"";position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle,rgba(70,130,255,.35),transparent 70%)}
+.skin-night #dial::before{content:"";position:absolute;inset:-6%;border-radius:28px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,0) 45%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .skin-night .pencil-only{display:none}
 .skin-pencil .night-arrow,.skin-night .pencil-arrow{display:none}
 .skinpick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -211,17 +211,21 @@ function bearing(a,b){ const y=Math.sin(rad(b[0]-a[0]))*Math.cos(rad(b[1])); con
 function fmt(m){ return m>=1000 ? [(m/1000).toFixed(m>=10000?0:1),'km'] : [Math.round(m),'m'] }
 
 // ---------- 皮肤 ----------
-function applySkin(k){ document.body.className='skin-'+k; document.querySelector('meta[name=theme-color]').content = k==='night'?'#0b1020':'#efe4d2';
+function applySkin(k){ document.body.className='skin-'+k; document.querySelector('meta[name=theme-color]').content = k==='night'?'#15171c':'#efe4d2';
   document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('on',b.dataset.skin===k)) }
 document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{ S.set('skin',b.dataset.skin); applySkin(b.dataset.skin) });
-// 暗夜罗盘的表盘：用代码画，清晰且没有乱字
-(function(){ let t=''; for(let a=0;a<360;a+=5){ const long=a%30===0, mid=a%10===0; const r1=long?78:mid?82:85;
-    t+=`<line x1="100" y1="${100-88}" x2="100" y2="${100-r1+0}" transform="rotate(${a} 100 100)" stroke="#d9b46a" stroke-width="${long?1.4:.7}" opacity="${long?1:.7}"/>` }
-  const tri=a=>`<path d="M100 22 l5 9 h-10z" fill="#e6c47e" transform="rotate(${a} 100 100)"/>`;
-  $('dialFace').innerHTML=`<svg viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d592"/><stop offset=".5" stop-color="#b8893c"/><stop offset="1" stop-color="#f0d592"/></linearGradient></defs>
-  <circle cx="100" cy="100" r="96" fill="none" stroke="url(#g)" stroke-width="2.5"/><circle cx="100" cy="100" r="91" fill="none" stroke="#d9b46a" stroke-width=".6" opacity=".6"/>
-  <circle cx="100" cy="100" r="74" fill="none" stroke="#d9b46a" stroke-width=".6" opacity=".5"/>${t}${tri(0)}${tri(90)}${tri(180)}${tri(270)}
-  <text x="100" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="#e6c47e" font-family="Georgia,serif">N</text></svg>` })();
+// 暗夜罗盘的表盘：用代码画（八角星罗盘 + 细金线刻度），清晰且没有乱字
+(function(){ let t=''; for(let a=0;a<360;a+=5){ const long=a%30===0; const r1=long?84:87;
+    t+=`<line x1="100" y1="10" x2="100" y2="${200-r1-100}" transform="rotate(${a} 100 100)" stroke="#d6b26a" stroke-width="${long?.9:.5}" opacity="${long?.9:.45}"/>` }
+  const pt=(a,len,w,c1,c2)=>`<g transform="rotate(${a} 100 100)"><path d="M100 ${100-len} L${100+w} 100 L100 100Z" fill="${c1}"/><path d="M100 ${100-len} L${100-w} 100 L100 100Z" fill="${c2}"/></g>`;
+  let star=''; [45,135,225,315].forEach(a=>star+=pt(a,52,9,'#2c2e34','#3a3d44')); [0,90,180,270].forEach(a=>star+=pt(a,78,11,'#6f6146','#9a8458'));
+  const lab=(a,txt)=>{ const r=a*Math.PI/180, x=100+70*Math.sin(r), y=100-70*Math.cos(r)+3.5; return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="9" font-weight="600" fill="#d6b26a" font-family="-apple-system,Helvetica,sans-serif">${txt}</text>` };
+  $('dialFace').innerHTML=`<svg viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true">
+  <circle cx="100" cy="100" r="96" fill="none" stroke="#d6b26a" stroke-width=".9"/>
+  <circle cx="100" cy="100" r="90" fill="none" stroke="#d6b26a" stroke-width=".4" stroke-dasharray="1 3" opacity=".6"/>${t}
+  <circle cx="100" cy="100" r="58" fill="rgba(0,0,0,.18)" stroke="#3b3d43" stroke-width=".8"/>
+  <circle cx="100" cy="100" r="50" fill="none" stroke="#4a4c52" stroke-width=".5" stroke-dasharray="2 3"/>
+  ${star}${lab(0,'N')}${lab(90,'E')}${lab(180,'S')}${lab(270,'W')}</svg>` })();
 
 // ---------- 距离选择 ----------
 const DISTS=[[500,'500m'],[1000,'1km'],[2000,'2km'],[5000,'5km'],[10000,'10km']];
