@@ -5,111 +5,197 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#0b1020">
 <title>某处 0.2</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
-:root{--bg:#111;--fg:#f4f1ea;--dim:#8a8780;--acc:#f2b33d;--card:#1d1d1b}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
-body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
-header{display:flex;justify-content:space-between;align-items:center;height:52px}
-header h1{font-size:18px;font-weight:600;letter-spacing:4px}
-header button{background:none;border:none;color:var(--dim);font-size:15px;padding:8px}
-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
-.view{display:none;flex-direction:column;align-items:center;gap:20px;width:100%;max-width:420px}
+html,body{min-height:100%}
+body{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 20px);background:var(--bg);color:var(--ink);transition:background .3s}
+button{font-family:inherit;cursor:pointer}
+header{display:flex;justify-content:space-between;align-items:center;height:56px}
+.hbtn{display:flex;align-items:center;gap:6px;height:44px;padding:0 6px;background:none;border:none;color:var(--ink);font-size:16px;font-weight:600}
+main{flex:1;display:flex;flex-direction:column}
+.view{display:none;flex:1;flex-direction:column;gap:20px;width:100%;max-width:440px;margin:0 auto}
 .view.on{display:flex}
-.btn{background:var(--acc);color:#111;border:none;border-radius:999px;padding:16px 36px;font-size:17px;font-weight:600;min-width:200px}
-.btn.ghost{background:none;color:var(--fg);border:1px solid #444}
-.btn.small{padding:10px 20px;min-width:0;font-size:14px}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.chip{border:1px solid #444;border-radius:999px;padding:8px 16px;font-size:14px;color:var(--dim);background:none}
-.chip.on{border-color:var(--acc);color:var(--acc)}
-#arrowWrap{width:240px;height:240px;display:flex;align-items:center;justify-content:center}
-#arrow{width:200px;height:200px;transition:transform .25s linear}
-#dist{font-size:56px;font-weight:200;font-variant-numeric:tabular-nums}
-#dist small{font-size:20px;color:var(--dim);margin-left:4px}
-.hint{color:var(--dim);font-size:13px;line-height:1.7}
-.place{font-size:28px;font-weight:600}
-.card{background:var(--card);border-radius:14px;padding:14px 16px;width:100%;text-align:left}
-.card b{display:block;font-size:16px;margin-bottom:4px}
-.card span{color:var(--dim);font-size:12px}
-#hist{display:flex;flex-direction:column;gap:10px;width:100%;max-height:34vh;overflow:auto}
-#map{width:100%;height:40vh;border-radius:14px;background:#1a1a1a}
-#pPhoto{width:100%;max-height:34vh;object-fit:cover;border-radius:14px;display:none}
-label{font-size:13px;color:var(--dim);align-self:flex-start}
-input,textarea{width:100%;background:var(--card);border:1px solid #333;color:var(--fg);border-radius:10px;padding:12px;font-size:15px}
-#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#333;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
+.grow{flex:1}
+.center{align-items:center;text-align:center}
+.title{font-size:44px;font-weight:800;letter-spacing:6px;text-align:center;margin-top:24px}
+.slogan{font-size:19px;font-weight:500;text-align:center}
+.sub{font-size:16px;color:var(--sub);line-height:1.6}
+.label{font-size:16px;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:64px;border:none;font-size:20px;font-weight:700;letter-spacing:2px}
+.btn.ghost{height:54px;font-size:17px;letter-spacing:1px}
+.btn.inline{width:auto;padding:0 26px}
+.row2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;width:100%}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.chip{height:46px;padding:0 4px;font-size:16px;font-weight:700;border:none}
+.ic{display:inline-flex;width:24px;height:24px;flex:none;background:center/contain no-repeat}
+.ic svg{width:100%;height:100%}
+#dial{position:relative;width:min(74vw,320px);aspect-ratio:1;margin:24px auto 28px}
+#dialFace,#arrow{position:absolute;inset:0;transition:transform .25s linear}
+#arrow{display:flex;align-items:center;justify-content:center}
+#arrow img{height:56%}
+#dist{font-size:72px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;text-align:center}
+#dist small{font-size:28px;margin-left:6px}
+.badge{align-self:flex-start;padding:6px 14px;font-size:15px;font-weight:700}
+.place{font-size:40px;font-weight:800;line-height:1.25}
+.photo{position:relative;height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:16px;color:var(--sub);overflow:hidden;border:none;background:transparent}
+.photo img.shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+textarea,input{width:100%;padding:14px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px}
+textarea{resize:none}
+.card{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--field);border:1px solid var(--line)}
+.card img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
+.card b{display:block;font-size:17px}
+.card span{font-size:15px;color:var(--sub)}
+.card .chip{margin-top:8px;height:40px;font-size:15px}
+#hist{display:flex;flex-direction:column;gap:12px}
+#map{width:100%;height:42vh;border-radius:14px;border:1px solid var(--line);flex:none}
+#pImg{width:100%;max-height:30vh;object-fit:cover;border-radius:14px;display:none}
+#catChips .chip{font-size:15px}
+.field{display:flex;flex-direction:column;gap:8px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 40px);transform:translateX(-50%);padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;background:var(--ink);color:var(--bg)}
 #toast.on{opacity:1}
+
+/* ========== 皮肤一：铅笔手绘 ========== */
+.skin-pencil{--bg:#efe4d2;--ink:#2a2826;--sub:#5a544c;--line:#bfb2a0;--field:rgba(255,252,245,.55);background:#efe4d2 url(../skins/pencil/paper.jpg) center/cover fixed}
+.skin-pencil .btn,.skin-pencil .chip.on{background:url(../skins/pencil/btn-fill.png) center/100% 100% no-repeat;color:#fbf6ec}
+.skin-pencil .btn.ghost,.skin-pencil .chip{background:url(../skins/pencil/btn-line.png) center/100% 100% no-repeat;color:var(--ink)}
+.skin-pencil .chip.on{background-image:url(../skins/pencil/btn-fill.png)}
+.skin-pencil .ic svg{display:none}
+.skin-pencil .ic[data-i=home]{background-image:url(../skins/pencil/icon-home.png)}
+.skin-pencil .ic[data-i=camera]{background-image:url(../skins/pencil/icon-camera.png)}
+.skin-pencil .ic[data-i=hold]{background-image:url(../skins/pencil/icon-hold.png)}
+.skin-pencil .ic[data-i=pencil]{background-image:url(../skins/pencil/icon-pencil.png)}
+.skin-pencil .ic[data-i=go]{background-image:url(../skins/pencil/icon-go.png)}
+.skin-pencil .ic[data-i=record]{background-image:url(../skins/pencil/icon-record.png)}
+.skin-pencil .ic[data-i=settings]{background-image:url(../skins/pencil/icon-settings.png)}
+.skin-pencil .btn:not(.ghost) .ic{filter:invert(1) brightness(1.6)}
+.skin-pencil .btn:not(.ghost) .ic[data-i=home]{filter:none}
+.skin-pencil #dialFace{display:none}
+.skin-pencil .night-only{display:none}
+.skin-pencil .badge{background:rgba(255,252,245,.6);border-radius:6px}
+.skin-pencil .photo{background:url(../skins/pencil/frame.png) center/100% 100% no-repeat}
+.skin-pencil #dist{font-weight:600}
+
+/* ========== 皮肤二：暗夜罗盘 ========== */
+.skin-night{--bg:#15171c;--ink:#f1ead9;--sub:#b0aca3;--line:rgba(214,178,106,.25);--field:rgba(255,255,255,.035);--gold:#d6b26a;
+  background:radial-gradient(circle at 50% 40%,#2a2d34 0,#17191e 55%,#0f1014 100%) fixed,#15171c}
+.skin-night::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.25;
+  background-image:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 12%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 33% 64%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 88% 72%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 55% 88%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 6% 82%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 66% 40%,#e9d29b 50%,transparent 51%)}
+.skin-night .title{color:var(--gold)}
+.skin-night .btn{border-radius:999px;background:linear-gradient(180deg,#ecd08e,#b98a3e);color:#1b1408;box-shadow:0 6px 24px rgba(217,180,106,.25),inset 0 1px 0 rgba(255,255,255,.5)}
+.skin-night .btn.ghost,.skin-night .chip{border-radius:999px;background:rgba(255,255,255,.05);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.skin-night .chip.on{border:2px solid var(--gold);color:var(--gold);box-shadow:0 0 14px rgba(217,180,106,.35)}
+.skin-night .hbtn .ic,.skin-night .btn.ghost .ic,.skin-night .photo .ic{color:var(--gold)}
+.skin-night .badge{border:1px solid var(--line);border-radius:999px;color:var(--gold);background:rgba(217,180,106,.08)}
+.skin-night .photo{border:1.5px dashed var(--line);border-radius:18px;background:rgba(255,255,255,.03)}
+.skin-night #dist{color:#fff6e0}
+.skin-night #dist small{color:var(--gold)}
+.skin-night #dial::before{content:"";position:absolute;inset:-6%;border-radius:28px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,0) 45%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.skin-night .pencil-only{display:none}
+.skin-pencil .night-arrow,.skin-night .pencil-arrow{display:none}
+.skinpick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 </style>
 </head>
-<body>
+<body class="skin-pencil">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-hold" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="M21 3L3 10l7 3 3 7zM10 13l11-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</svg>
 <header>
-  <button id="bHist">记录</button>
-  <h1>某处 <small style="font-size:11px;color:var(--dim);letter-spacing:0">0.2</small></h1>
-  <button id="bSet">设置</button>
+  <button class="hbtn" id="bHist"><i class="ic" data-i="record"><svg><use href="#i-record"/></svg></i>记录</button>
+  <button class="hbtn" id="bSet"><i class="ic" data-i="settings"><svg><use href="#i-settings"/></svg></i>设置</button>
 </header>
 <main>
   <!-- 首页 -->
   <section class="view on" id="vHome">
-    <p class="hint">去某个地方。<br>不知道是哪里，只知道方向和距离。</p>
-    <div class="row" id="distChips"></div>
-    <div class="row" id="catChips"></div>
-    <p class="hint" id="nightHint" style="display:none">天黑了，这次先不推荐公园和野外</p>
-    <button class="btn" id="bGo">出发</button>
-    <button class="btn ghost small" id="bHome" style="display:none">回家</button>
+    <div class="title">某处<small style="font-size:14px;opacity:.6;margin-left:6px">0.2</small></div>
+    <p class="slogan">今天，去某个地方。</p>
+    <p class="sub" style="text-align:center">不告诉你是哪里，只告诉你方向和距离。</p>
+    <div class="grow"></div>
+    <div class="chips" id="distChips"></div>
+    <div class="chips" id="catChips"></div>
+    <p class="sub" id="nightHint" style="display:none;text-align:center">天黑了，这次先不推荐公园和野外</p>
+    <div class="grow"></div>
+    <button class="btn" id="bGo"><i class="ic" data-i="go"><svg><use href="#i-go"/></svg></i><span>出发</span></button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <button class="btn ghost inline" id="bHome" style="display:none"><i class="ic" data-i="home"><svg><use href="#i-home"/></svg></i>回家</button>
+      <span class="sub" id="countTxt"></span>
+    </div>
   </section>
 
   <!-- 行走中 -->
-  <section class="view" id="vWalk">
-    <div id="arrowWrap">
-      <svg id="arrow" viewBox="0 0 100 100"><path d="M50 6 L82 88 L50 70 L18 88 Z" fill="#f2b33d"/></svg>
+  <section class="view center" id="vWalk">
+    <p class="sub" id="walkTop">正在前往某处</p>
+    <div id="dial">
+      <div id="dialFace"></div>
+      <div id="arrow"><img class="pencil-arrow" src="../skins/pencil/arrow.png" alt="指向目的地的箭头"><img class="night-arrow" src="../skins/night/arrow.png" alt="指向目的地的箭头"></div>
     </div>
     <div id="dist">--<small>m</small></div>
-    <p class="hint" id="walkHint">正在定位…</p>
-    <div class="row">
-      <button class="btn ghost small" id="bStep" style="display:none">模拟：朝箭头走 100 米</button>
-      <button class="btn ghost small" id="bHold">保留</button>
+    <p class="sub" id="walkHint">正在定位…</p>
+    <div class="grow"></div>
+    <button class="btn ghost" id="bStep" style="display:none">模拟：朝箭头走 100 米</button>
+    <div class="row2">
+      <button class="btn ghost" id="bHold"><i class="ic" data-i="hold"><svg><use href="#i-hold"/></svg></i><span>保留</span></button>
+      <button class="btn ghost" id="bCancel">取消</button>
+      <button class="btn ghost" id="bHome2"><i class="ic" data-i="home"><svg><use href="#i-home"/></svg></i>回家</button>
     </div>
   </section>
 
   <!-- 到达 -->
   <section class="view" id="vArrive">
-    <p class="hint">你到了</p>
-    <img id="pPhoto" alt="" referrerpolicy="no-referrer">
+    <div class="badge" id="pBadge">到达</div>
+    <img id="pImg" alt="" referrerpolicy="no-referrer">
     <div class="place" id="pName"></div>
-    <p class="hint" id="pMeta"></p>
-    <p class="hint" id="pAddr"></p>
-    <textarea id="memo" rows="3" placeholder="写点什么（可选）"></textarea>
-    <button class="btn" id="bSave">记下来</button>
+    <p class="sub" id="pMeta"></p>
+    <p class="sub" id="pAddr"></p>
+    <button class="photo" id="bPhoto"><i class="ic" data-i="camera" style="width:40px;height:40px"><svg><use href="#i-camera"/></svg></i><span>拍照留念</span></button>
+    <input type="file" id="fPhoto" accept="image/*" capture="environment" hidden>
+    <label class="field"><span class="label">备注</span><textarea id="memo" rows="2" placeholder="写下今天的心情"></textarea></label>
+    <div class="grow"></div>
+    <button class="btn ghost" id="bSave"><i class="ic" data-i="pencil"><svg><use href="#i-pencil"/></svg></i>记下来</button>
   </section>
 
   <!-- 记录 -->
   <section class="view" id="vHist">
+    <div class="label" style="font-size:22px">旅行记录</div>
     <div id="map"></div>
-    <p class="hint" id="litStat"></p>
+    <p class="sub" id="litStat"></p>
     <div id="hist"></div>
-    <button class="btn ghost small" id="bBack1">返回</button>
+    <div class="grow"></div>
+    <button class="btn ghost" id="bBack1">返回</button>
   </section>
 
   <!-- 设置 -->
   <section class="view" id="vSet">
-    <label>高德 Web端 Key</label><input id="kKey" autocomplete="off">
-    <label>高德 安全密钥</label><input id="kSec" autocomplete="off">
-    <label>模拟位置（在海外或电脑上测试用，留空=用真实定位）</label>
-    <input id="kSim" placeholder="例：121.4737,31.2304（上海人民广场）" autocomplete="off">
-    <label>到达判定距离（米）</label><input id="kArr" type="number" min="10" max="200">
-    <div class="row">
-      <button class="btn small" id="bSetHome">把当前位置设为家</button>
+    <div class="field"><span class="label">皮肤</span>
+      <div class="skinpick"><button class="chip" data-skin="pencil">铅笔手绘</button><button class="chip" data-skin="night">暗夜罗盘</button></div>
     </div>
+    <label class="field"><span class="label">到达判定距离（米）</span><input id="kArr" type="number" min="10" max="200"></label>
+    <button class="btn ghost" id="bSetHome"><i class="ic" data-i="home"><svg><use href="#i-home"/></svg></i>把当前位置设为家</button>
+    <div id="devBox" style="display:none;flex-direction:column;gap:20px">
+    <p class="label" style="color:var(--sub)">开发者选项</p>
+    <label class="field"><span class="label">模拟位置（海外或电脑上测试用，留空=真实定位）</span><input id="kSim" placeholder="例：121.4737,31.2304（上海人民广场）" autocomplete="off"></label>
+    <label class="field"><span class="label">高德 Key（已内置，一般不用填）</span><input id="kKey" autocomplete="off"></label>
+    <label class="field"><span class="label">高德安全密钥</span><input id="kSec" autocomplete="off"></label>
+    </div>
+    <p class="sub" id="verTxt" style="text-align:center;padding:10px">版本 0.2.0</p>
+    <div class="grow"></div>
     <button class="btn" id="bSaveSet">保存</button>
-    <p class="hint">Key 只保存在这台手机上。</p>
   </section>
 </main>
 <div id="toast"></div>
 
 <script>
+// 内置高德 Key（受域名白名单保护）。设置页填写的 Key 优先。
+const BUILTIN={key:'96d89522e9d9fe7a3827719c83d9e9b4',sec:'',proxy:'https://somewhere-exurangccp.cn-hangzhou.fcapp.run'}; // proxy 填中转地址后，安全密钥不再需要
 // ---------- 存储 ----------
 const S = {
   get(k, d){ try{ const v = localStorage.getItem('dk_'+k); return v===null?d:JSON.parse(v) }catch(e){ return d } },
@@ -136,14 +222,30 @@ function wgs2gcj(lng,lat){
 const R=6371000, rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
 function distance(a,b){ const dLat=rad(b[1]-a[1]), dLng=rad(b[0]-a[0]); const h=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(h)) }
 function bearing(a,b){ const y=Math.sin(rad(b[0]-a[0]))*Math.cos(rad(b[1])); const x=Math.cos(rad(a[1]))*Math.sin(rad(b[1]))-Math.sin(rad(a[1]))*Math.cos(rad(b[1]))*Math.cos(rad(b[0]-a[0])); return (deg(Math.atan2(y,x))+360)%360 }
-function move(c,bDeg,d){ const b=rad(bDeg); return [c[0]+deg(d*Math.sin(b)/(R*Math.cos(rad(c[1])))), c[1]+deg(d*Math.cos(b)/R)] }
 function fmt(m){ return m>=1000 ? [(m/1000).toFixed(m>=10000?0:1),'km'] : [Math.round(m),'m'] }
+
+// ---------- 皮肤 ----------
+function applySkin(k){ document.body.className='skin-'+k; document.querySelector('meta[name=theme-color]').content = k==='night'?'#15171c':'#efe4d2';
+  document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('on',b.dataset.skin===k)) }
+document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{ S.set('skin',b.dataset.skin); applySkin(b.dataset.skin) });
+// 暗夜罗盘的表盘：用代码画（八角星罗盘 + 细金线刻度），清晰且没有乱字
+(function(){ let t=''; for(let a=0;a<360;a+=5){ const long=a%30===0; const r1=long?84:87;
+    t+=`<line x1="100" y1="10" x2="100" y2="${200-r1-100}" transform="rotate(${a} 100 100)" stroke="#d6b26a" stroke-width="${long?.9:.5}" opacity="${long?.9:.45}"/>` }
+  const pt=(a,len,w,c1,c2)=>`<g transform="rotate(${a} 100 100)"><path d="M100 ${100-len} L${100+w} 100 L100 100Z" fill="${c1}"/><path d="M100 ${100-len} L${100-w} 100 L100 100Z" fill="${c2}"/></g>`;
+  let star=''; [45,135,225,315].forEach(a=>star+=pt(a,52,9,'#2c2e34','#3a3d44')); [0,90,180,270].forEach(a=>star+=pt(a,78,11,'#6f6146','#9a8458'));
+  const lab=(a,txt)=>{ const r=a*Math.PI/180, x=100+70*Math.sin(r), y=100-70*Math.cos(r)+3.5; return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="9" font-weight="600" fill="#d6b26a" font-family="-apple-system,Helvetica,sans-serif">${txt}</text>` };
+  $('dialFace').innerHTML=`<svg viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true">
+  <circle cx="100" cy="100" r="96" fill="none" stroke="#d6b26a" stroke-width=".9"/>
+  <circle cx="100" cy="100" r="90" fill="none" stroke="#d6b26a" stroke-width=".4" stroke-dasharray="1 3" opacity=".6"/>${t}
+  <circle cx="100" cy="100" r="58" fill="rgba(0,0,0,.18)" stroke="#3b3d43" stroke-width=".8"/>
+  <circle cx="100" cy="100" r="50" fill="none" stroke="#4a4c52" stroke-width=".5" stroke-dasharray="2 3"/>
+  ${star}${lab(0,'N')}${lab(90,'E')}${lab(180,'S')}${lab(270,'W')}</svg>` })();
 
 // ---------- 距离选择 ----------
 const DISTS=[[500,'500m'],[1000,'1km'],[2000,'2km'],[5000,'5km'],[10000,'10km']];
 let distSel=S.get('dist',1000);
 function renderChips(){ $('distChips').innerHTML=DISTS.map(([v,t])=>`<button class="chip ${v===distSel?'on':''}" data-v="${v}">${t}</button>`).join('') }
-$('distChips').onclick=e=>{ const v=+e.target.dataset.v; if(v){ distSel=v; S.set('dist',v); renderChips() } };
+$('distChips').onclick=e=>{ const v=+(e.target.closest('[data-v]')||{dataset:{}}).dataset.v; if(v){ distSel=v; S.set('dist',v); renderChips() } };
 
 // ---------- 分类 ----------
 // 高德 POI 类型编码
@@ -160,7 +262,7 @@ function activeCats(){ if(isNight()&&catSel.length>1&&catSel.includes('nature'))
 function renderCats(){
   const all=catSel.length===CKEYS.length;
   $('catChips').innerHTML=CKEYS.map(k=>`<button class="chip ${!all&&catSel.includes(k)?'on':''}" data-c="${k}">${CATS[k].n}</button>`).join('')+`<button class="chip ${all?'on':''}" data-c="all">🎲 随便</button>`
-    +`<button class="chip ${S.get('top',false)?'on':''}" data-c="top">⭐ 高分优先</button>`;
+    +`<button class="chip ${S.get('top',false)?'on':''}" data-c="top" style="white-space:nowrap">⭐ 高分优先</button>`;
   $('nightHint').style.display=activeCats().length<catSel.length?'':'none';
 }
 $('catChips').onclick=e=>{ const c=e.target.dataset.c; if(!c) return;
@@ -174,7 +276,8 @@ $('catChips').onclick=e=>{ const c=e.target.dataset.c; if(!c) return;
 
 // ---------- 定位 & 指南针 ----------
 let here=null, heading=null, watchId=null, wakeLock=null, lastAcc=0;
-function simPos(){ const v=S.get('sim',''); const m=v.split(/[,，\s]+/).map(Number); return m.length===2&&m.every(isFinite)?m:null }
+function devOn(){ return !!S.get('dev',false) }
+function simPos(){ if(!devOn()) return null; const v=S.get('sim',''); const m=v.split(/[,，\s]+/).map(Number); return m.length===2&&m.every(isFinite)?m:null }
 function getPos(){ const sp=simPos(); if(sp) return Promise.resolve(here&&S.get('simHere',null)?here:sp); return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok(wgs2gcj(p.coords.longitude,p.coords.latitude)),no,{enableHighAccuracy:true,timeout:15000})) }
 async function startCompass(){
   if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
@@ -204,9 +307,11 @@ let amapReady=null;
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('无法连接高德服务器，请检查网络')); document.head.appendChild(s) }) }
 function loadAmap(){
   if(amapReady) return amapReady;
-  const key=S.get('key',''), sec=S.get('sec','');
+  // 有中转时一律走中转（查询从国内发出，没有海外限制）；没有中转才用设置里填的 Key 和密钥
+  const useProxy=!!(BUILTIN.proxy&&BUILTIN.key);
+  const key=useProxy?BUILTIN.key:(S.get('key','')||BUILTIN.key), sec=S.get('sec','')||BUILTIN.sec;
   if(!key) return Promise.reject(new Error('请先在“设置”里填写高德 Key'));
-  window._AMapSecurityConfig={securityJsCode:sec};
+  window._AMapSecurityConfig = useProxy ? {serviceHost:BUILTIN.proxy.replace(/\/$/,'')+'/_AMapService'} : {securityJsCode:sec};
   amapReady=(async()=>{
     if(!window.AMapLoader) await loadScript('https://webapi.amap.com/loader.js');
     try{ await AMapLoader.load({key,version:'2.0',plugins:['AMap.PlaceSearch']}) }
@@ -216,16 +321,29 @@ function loadAmap(){
   amapReady.catch(()=>{ amapReady=null });
   return amapReady;
 }
-function searchPage(center,radius,types){
+function searchPage(center,radius,page,TYPES){
   return new Promise((ok,no)=>{
-    const ps=new AMap.PlaceSearch({type:types,pageSize:25,pageIndex:1,extensions:'all'});
+    const ps=new AMap.PlaceSearch({type:TYPES,pageSize:25,pageIndex:page,extensions:'all'});
     ps.searchNearBy('',center,radius,(st,res)=>{
-      if(st==='error'){ const info=typeof res==='string'?res:(res&&res.info)||'未知';
+      if(st==='error'){ const info=typeof res==='string'?res:(res&&res.info)||'中转服务连不上（检查阿里云函数是否正常）';
         no(new Error(/ABROAD/.test(info)?'高德限制了海外网络的每日查询次数，今天用完了。换成国内网络（或回国加速器）、或者明天再试':/OVER_LIMIT/.test(info)?'今天的高德查询次数用完了，明天再试':'高德搜索出错：'+info+'（检查 Key 和安全密钥）')) }
       else ok(st==='complete'&&res.poiList?res.poiList.pois:[]);
     });
   });
 }
+// 有中转时：查询完全在杭州服务器上完成（不加载高德 JS，没有海外限制）
+async function searchViaProxy(center,radius,page,TYPES){
+  const u=BUILTIN.proxy.replace(/\/$/,'')+`/search?location=${center[0].toFixed(6)},${center[1].toFixed(6)}&radius=${radius}&types=${TYPES}&page=${page}`;
+  let r; try{ r=await fetch(u) }catch(e){ throw new Error('连不上中转服务，检查阿里云函数是否正常') }
+  if(r.status===404) throw new Error('中转程序还是旧版本：请把新版 server.js 部署到阿里云');
+  if(r.status===403) throw new Error('中转拒绝了请求（来源不对）');
+  let j; try{ j=await r.json() }catch(e){ throw new Error('中转返回异常（HTTP '+r.status+'）') }
+  if(j.status!=='1'){ throw new Error(j.info==='NO_WS_KEY'?'中转还没设置 AMAP_WS_KEY':/OVER_LIMIT/.test(j.info||'')?'今天的高德查询次数用完了，明天再试':'高德搜索出错：'+(j.info||'未知')) }
+  const str=v=>Array.isArray(v)?'':v;   // 高德 Web 服务没有值时给的是 []
+  return (j.pois||[]).map(p=>{ const [lng,lat]=String(p.location).split(',').map(Number); const be=p.biz_ext||{};
+    return {id:p.id,name:p.name,address:str(p.address),type:p.type,location:{lng,lat},biz_ext:{rating:str(be.rating),cost:str(be.cost),open_time:str(be.open_time)||str(be.opentime2)},photos:p.photos,business:p.business} });
+}
+function offsetPoint(c,d,bdeg){ const b=rad(bdeg); return [c[0]+deg(d*Math.sin(b)/(R*Math.cos(rad(c[1])))), c[1]+deg(d*Math.cos(b)/R)] }
 // 过滤掉“杂”的地点：出入口、停车场、厕所、售票处、小区里的小广场、公园里的设施等
 const JUNK_NAME=/(东|西|南|北|正|侧|后|[0-9一二三四五六七八九十]+号)门$|(出入口|入口|出口)$|停车|厕所|卫生间|售票|游客中心|服务中心|管理处|办公|宿舍|小区|社区|家属院|村委|健身|篮球场|足球场|充电|公交|地铁|驿站|培训|辅导|教育|驾校|幼儿园|早教|托管|琴行|画室|工作室|展厅|展区|[0-9一二三四五六七八九十]+号?(厅|馆|楼|层|室)$|[A-Z0-9]+(区|栋|座)$|-[^-]+$|（[^）]*(门|入口|出口|店)）$|\([^)]*(门|入口|出口)\)$/;
 const JUNK_TYPE=/培训机构|学校;(?!高等院校)|驾校|城市广场|公园内部设施|风景名胜相关|餐饮相关|购物相关场所|便民商店|超级市场|农贸市场|小吃快餐店;.*(便利|早点)|冷饮店|糕饼店|甜品店/;
@@ -249,43 +367,43 @@ function openAt(hours,date){
 }
 const eta=(from,p)=>new Date(Date.now()+distance(from,p.loc)*1.3/75*60000);   // 步行约 4.5km/h，路线比直线长三成
 async function pickPlace(center,target){
-  await loadAmap();
+  if(outOfChina(center[0],center[1])) throw new Error('你现在不在中国，高德查不到这里的地点。请在“设置”里填一个国内的模拟位置再试');
+  if(!BUILTIN.proxy) await loadAmap();
   const cats=activeCats();
-  // 去过的和最近抽到过的都不再出；同一个地方的不同门（括号里不同）也算同一个
+  // 防重复：去过/保留过的、最近抽到过的都避开；同一个地方的不同门也算同一个
   const base=n=>String(n||'').replace(/[（(][^）)]*[）)]/g,'').replace(/-.*$/,'').trim();
   const hist=S.get('hist',[]), recent=S.get('recent',[]);
   const seenId=new Set(hist.map(h=>h.id).concat(recent.map(r=>r.id))), seenName=new Set(hist.map(h=>base(h.real||h.name)).concat(recent.map(r=>base(r.name))).filter(x=>x&&x!=='某处'));
   const seenP=p=>seenId.has(p.id)||seenName.has(base(p.name));
   // 地点池：查到的地点存 7 天，下次能用就不再查，节省高德额度
   let pool=S.get('poiPool',[]).filter(p=>p.loc&&Date.now()-p.t<7*864e5);
-  const inRange=p=>{ const d=distance(center,p.loc); return d>=target*0.6&&d<=target*1.4 };
-  let good=p=>cats.includes(p.cat)&&!junk(p)&&inRange(p)&&!(p.rating&&p.rating<3.5)&&openAt(p.hours,eta(center,p))!==false;
-  // 同一个景点里的房间/展厅（名字以另一个地点的名字开头，比如“XX博物馆青铜馆”）不单独出
+  const inRange=p=>{ const d=distance(center,p.loc); return d>=target*0.6&&d<=target*1.25 };
   const child=p=>!uniGate(p)&&pool.some(q=>q!==p&&q.name.length>=2&&p.name.length>q.name.length&&p.name.startsWith(base(q.name))&&distance(p.loc,q.loc)<1500);
-  const good0=good; good=p=>good0(p)&&!child(p);
+  const good=p=>cats.includes(p.cat)&&!junk(p)&&inRange(p)&&!(p.rating&&p.rating<3.5)&&openAt(p.hours,eta(center,p))!==false&&!child(p);
   let cand=pool.filter(p=>good(p)&&!seenP(p));
-  for(let i=0;i<2&&cand.length<3;i++){
-    // 在目标距离上随便选一个方向，搜那一圈附近（高德按离中心远近排序，直接搜身边只会搜到很近的）
-    const cat=cats[Math.floor(Math.random()*cats.length)];
-    const pt=move(center,Math.random()*360,target);
-    const got=(await searchPage(pt,Math.max(300,Math.round(target*0.35)),CATS[cat].t)).map(x=>slim(x,cat));
-    const ids=new Set(got.map(p=>p.id)); pool=pool.filter(p=>!ids.has(p.id)).concat(got);
+  // 高德按“离搜索点由近到远”返回，所以在 target 距离处随机取一个点、在那周围搜；不够再换方向
+  const radius=Math.max(300,Math.min(Math.round(target*0.3),3000));
+  for(let k=0,b0=Math.random()*360;k<3&&cand.length<3;k++){
+    const cat=cats[Math.floor(Math.random()*cats.length)], sc=offsetPoint(center,target,b0+k*137);
+    const raw=BUILTIN.proxy?await searchViaProxy(sc,radius,1,CATS[cat].t):(await loadAmap(),await searchPage(sc,radius,1,CATS[cat].t));
+    const got=raw.map(x=>slim(x,cat)), ids=new Set(got.map(p=>p.id));
+    pool=pool.filter(p=>!ids.has(p.id)).concat(got);
     cand=pool.filter(p=>good(p)&&!seenP(p));
   }
   S.set('poiPool',pool.slice(-400));
-  if(!cand.length) cand=pool.filter(good);                // 都去过了就允许重复
+  if(!cand.length){ cand=pool.filter(good); if(cand.length) toast('这个距离内的地方都去过了，这次可能会重复') }
   if(!cand.length) throw new Error('这个方向附近没找到合适的地点，再点一次出发，或换个距离/分类');
   const byCat={}; cand.forEach(p=>(byCat[p.cat]=byCat[p.cat]||[]).push(p));
-  // 饭店：有营业时间、确定开着的优先，不知道营业时间的只在没得选时才出
   // 有评分或照片的地方说明有人去过、有人评价，优先出这些
   for(const k in byCat){ const known=byCat[k].filter(p=>p.rating>0||p.photo); if(known.length) byCat[k]=known }
+  // 饭店：确定走到时还开着的优先
   if(byCat.food){ const sure=byCat.food.filter(p=>openAt(p.hours,eta(center,p))===true); if(sure.length) byCat.food=sure }
   // 高分优先：先找 4.5 分以上，没有就 4.0 以上，再没有就不限
   if(S.get('top',false)) for(const k in byCat){ for(const m of [4.5,4.0]){ const hi=byCat[k].filter(p=>p.rating>=m); if(hi.length){ byCat[k]=hi; break } } }
   const ks=Object.keys(byCat), list=byCat[ks[Math.floor(Math.random()*ks.length)]];
-  const pick=list[Math.floor(Math.random()*list.length)];
-  S.set('recent',[{id:pick.id,name:pick.name}].concat(recent).slice(0,30));
-  return pick;
+  const p=list[Math.floor(Math.random()*list.length)];
+  S.set('recent',[{id:p.id,name:p.name}].concat(recent).slice(0,30));
+  return Object.assign({},p,{addr:p.addr||''});
 }
 
 // ---------- 主流程 ----------
@@ -297,7 +415,9 @@ function render(){
   const b=bearing(here,trip.dest.loc);
   const rot= heading===null ? b : b-heading;
   $('arrow').style.transform=`rotate(${rot}deg)`;
-  $('walkHint').textContent= heading===null ? '没有指南针数据：箭头以正北为上' : (trip.home?'回家路上':'朝箭头的方向走');
+  $('dialFace').style.transform=`rotate(${heading===null?0:-heading}deg)`;
+  const mins=Math.floor((Date.now()-trip.start)/60000); $('walkTop').textContent=(trip.home?'回家路上':'正在前往某处')+(mins>0?` · 已走 ${mins} 分钟`:'');
+  $('walkHint').textContent= heading===null ? '没有指南针数据：箭头以正北为上' : '朝箭头的方向走，路要自己找';
   addPt();
   if(d<=S.get('arr',20)) arrive();
 }
@@ -312,8 +432,9 @@ function saveTrack(){
   if(!trip||!trip.track||trip.track.length<2) return;
   const t=S.get('tracks',[]); t.push({t:trip.start,p:trip.track}); S.set('tracks',t); trip.track=[];
 }
+
 async function go(){ S.set('simHere',null);
-  $('bGo').disabled=true; $('bGo').textContent='寻找某处…';
+  $('bGo').disabled=true; $('bGo').querySelector('span').textContent='寻找某处…';
   try{
     await startCompass();
     const c=await getPos(); here=c;
@@ -321,36 +442,49 @@ async function go(){ S.set('simHere',null);
     trip={dest,start:Date.now()}; S.set('trip',trip);
     beginWalk();
   }catch(e){ toast(e.message||'定位失败，请允许定位权限') }
-  $('bGo').disabled=false; $('bGo').textContent='出发';
+  $('bGo').disabled=false; $('bGo').querySelector('span').textContent='出发';
 }
-function beginWalk(){ show('vWalk'); $('bHold').textContent=trip.home?'结束':'保留'; startWatch(); keepAwake(); render() }
+function beginWalk(){ show('vWalk'); $('bHold').querySelector('span').textContent=trip.home?'结束':'保留'; $('bHome2').style.display=(trip.home||!S.get('home',null))?'none':''; $('bCancel').style.display=trip.home?'none':''; startWatch(); keepAwake(); render() }
 function arrive(){
   stopWatch(); saveTrack();
   if(trip.home){ toast('到家了'); trip=null; S.set('trip',null); show('vHome'); return }
-  const ds=trip.dest; $('pName').textContent=ds.name; $('pAddr').textContent=ds.addr; $('memo').value='';
-  const meta=[CATS[ds.cat]&&CATS[ds.cat].n, ds.rating&&('评分 '+ds.rating), ds.cost&&('人均 ¥'+Math.round(ds.cost)), ds.hours&&('营业 '+ds.hours)].filter(Boolean);
-  $('pMeta').textContent=meta.join(' · ');
-  const img=$('pPhoto'); img.style.display='none'; img.onload=()=>img.style.display='block'; img.onerror=()=>img.style.display='none'; img.src=ds.photo||'';
+  const ds=trip.dest; $('pName').textContent=ds.name; $('pAddr').textContent=ds.addr;
+  $('pMeta').textContent=[CATS[ds.cat]&&CATS[ds.cat].n, ds.rating&&('评分 '+ds.rating), ds.cost&&('人均 ¥'+Math.round(ds.cost)), ds.hours&&('营业 '+ds.hours)].filter(Boolean).join(' · ');
+  const img=$('pImg'); img.style.display='none'; img.onload=()=>img.style.display='block'; img.onerror=()=>img.style.display='none'; img.src=ds.photo||''; $('memo').value=''; photo=null; setPhoto(null);
+  $('pBadge').textContent=`到达 · 第 ${S.get('hist',[]).filter(h=>h.status==='arrived').length+1} 个某处`;
   show('vArrive');
 }
 function record(status,memo){
   const h=S.get('hist',[]);
-  h.unshift({id:trip.dest.id,name:status==='hold'?'某处':trip.dest.name,real:trip.dest.name,addr:trip.dest.addr,status,memo:memo||'',t:Date.now(),dest:trip.dest});
-  S.set('hist',h); trip=null; S.set('trip',null);
+  h.unshift({id:trip.dest.id,name:status==='hold'?'某处':trip.dest.name,real:trip.dest.name,addr:trip.dest.addr,status,memo:memo||'',t:Date.now(),dest:trip.dest,photo:status==='arrived'?photo:null});
+  try{ localStorage.setItem('dk_hist',JSON.stringify(h)) }catch(e){ h[0].photo=null; S.set('hist',h); toast('手机存储满了，这张照片没存下来') } trip=null; S.set('trip',null);
 }
 $('bGo').onclick=go;
-$('bStep').onclick=()=>{ if(!trip||!here) return; here=move(here,bearing(here,trip.dest.loc),Math.min(100,distance(here,trip.dest.loc))); S.set('simHere',here); render() };
-$('bHold').onclick=()=>{ stopWatch(); saveTrack(); if(!trip.home) { record('hold'); toast('已保留，这次去了“某处”') } else { trip=null; S.set('trip',null) } show('vHome'); renderCats() };
-$('bSave').onclick=()=>{ record('arrived',$('memo').value.trim()); show('vHome'); toast('已记下') };
+$('bStep').onclick=()=>{ if(!trip||!here) return; const d=Math.min(100,distance(here,trip.dest.loc)), b=rad(bearing(here,trip.dest.loc));
+  here=[here[0]+deg(d*Math.sin(b)/(R*Math.cos(rad(here[1])))), here[1]+deg(d*Math.cos(b)/R)]; S.set('simHere',here); render() };
+$('bCancel').onclick=()=>{ const b=$('bCancel'); if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='确认取消？'; setTimeout(()=>{ delete b.dataset.sure; b.textContent='取消' },3000); return }
+  delete b.dataset.sure; b.textContent='取消'; stopWatch(); saveTrack(); trip=null; S.set('trip',null); show('vHome'); toast('已取消，这次不记录') };
+$('bHold').onclick=()=>{ stopWatch(); saveTrack(); if(!trip.home) { record('hold'); toast('已保留，这次去了“某处”') } else { trip=null; S.set('trip',null) } show('vHome') };
+$('bSave').onclick=()=>{ record('arrived',$('memo').value.trim()); refreshHome(); renderCats(); show('vHome'); toast('已记下') };
+// 拍照：压缩到 720px 再存，节省空间
+let photo=null;
+function setPhoto(src){ const b=$('bPhoto'); let im=b.querySelector('img.shot'); if(!src){ if(im) im.remove(); return } if(!im){ im=document.createElement('img'); im.className='shot'; im.alt='到达时拍的照片'; b.appendChild(im) } im.src=src }
+$('bPhoto').onclick=()=>$('fPhoto').click();
+$('fPhoto').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const img=new Image(); img.onload=()=>{ const k=Math.min(1,720/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=img.width*k; c.height=img.height*k; c.getContext('2d').drawImage(img,0,0,c.width,c.height); photo=c.toDataURL('image/jpeg',.72); setPhoto(photo); URL.revokeObjectURL(img.src) }; img.src=URL.createObjectURL(f); e.target.value='' };
+$('bHome2').onclick=()=>{ stopWatch(); saveTrack(); if(trip&&!trip.home){ record('hold'); toast('这次的某处先保留着') } $('bHome').onclick() };
 $('bHome').onclick=async()=>{ const home=S.get('home',null); if(!home) return; await startCompass(); trip={dest:{name:'家',loc:home},home:true,start:Date.now()}; S.set('trip',trip); beginWalk() };
 
 // ---------- 记录 ----------
 function renderHist(){
   const h=S.get('hist',[]);
-  $('hist').innerHTML=h.length? h.map((x,i)=>`<div class="card" data-i="${i}"><b>${x.status!=='hold'&&x.dest&&CATS[x.dest.cat]?CATS[x.dest.cat].n.split(' ')[0]+' ':''}${esc(x.name)}${x.status==='hold'?' · 保留中':''}</b><span>${new Date(x.t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}${x.memo?' · '+esc(x.memo):''}</span>${x.status==='hold'?'<br><button class="chip" data-resume="'+i+'" style="margin-top:8px">继续去这个某处</button>':''}</div>`).join('') : '<p class="hint">还没有记录</p>';
+  $('hist').innerHTML=h.length? h.map((x,i)=>`<div class="card">${x.photo?`<img src="${x.photo}" alt="">`:''}<div><b>${x.status!=='hold'&&x.dest&&CATS[x.dest.cat]?CATS[x.dest.cat].n.split(' ')[0]+' ':''}${esc(x.name)}${x.status==='hold'?' · 保留中':''}</b><span>${new Date(x.t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}${x.memo?' · '+esc(x.memo):''}</span><br>${x.status==='hold'?'<button class="chip" data-resume="'+i+'">继续去这个某处</button> ':''}<button class="chip" data-del="${i}">删除</button></div></div>`).join('') : '<p class="sub">还没有记录。出发去第一个某处吧。</p>';
 }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) }
 $('hist').onclick=async e=>{
+  const del=e.target.dataset.del;
+  if(del!==undefined){ const b=e.target;
+    if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='再点一次确认删除'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent='删除' } },3000); return }
+    const h=S.get('hist',[]); h.splice(+del,1); S.set('hist',h); renderHist(); refreshHome(); toast('已删除'); return }
   const i=e.target.dataset.resume; if(i===undefined) return;
   const h=S.get('hist',[]), x=h[+i]; h.splice(+i,1); S.set('hist',h);
   await startCompass(); trip={dest:x.dest,start:Date.now()}; S.set('trip',trip); beginWalk();
@@ -373,7 +507,7 @@ async function renderMap(){
   $('litStat').textContent=`点亮了 ${cells.size} 块 · 走了 ${(len/1000).toFixed(1)} km · 到过 ${h.filter(x=>x.status==='arrived').length} 个地方`;
   try{ await loadAmap() }catch(e){ $('map').style.display='none'; return }
   $('map').style.display='';
-  if(!map) map=new AMap.Map('map',{mapStyle:'amap://styles/dark',zoom:14,center:here||S.get('home',null)||simPos()||undefined});
+  if(!map) map=new AMap.Map('map',{mapStyle:S.get('skin','pencil')==='night'?'amap://styles/dark':'amap://styles/whitesmoke',zoom:14,center:here||S.get('home',null)||simPos()||undefined});
   map.clearMap();
   const ov=[];
   cells.forEach(c=>{ const [i,j]=c.split(',').map(Number);
@@ -382,17 +516,24 @@ async function renderMap(){
   h.filter(x=>x.status==='arrived'&&x.dest&&x.dest.loc).forEach(x=>ov.push(new AMap.CircleMarker({center:x.dest.loc,radius:6,fillColor:'#fff',fillOpacity:1,strokeWeight:0})));
   if(ov.length){ map.add(ov); map.setFitView(ov,false,[30,30,30,30],16) }
 }
+
 $('bBack1').onclick=()=>show('vHome');
 
 // ---------- 设置 ----------
-$('bSet').onclick=()=>{ $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); $('kSim').value=S.get('sim',''); show('vSet') };
+$('bSet').onclick=()=>{ applySkin(S.get('skin','pencil')); $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); $('kSim').value=S.get('sim',''); refreshDev(); show('vSet') };
 $('bSaveSet').onclick=()=>{ const clean=v=>v.replace(/[^0-9a-zA-Z]/g,''); S.set('key',clean($('kKey').value)); S.set('sec',clean($('kSec').value)); S.set('arr',Math.max(10,+$('kArr').value||20)); S.set('sim',$('kSim').value.trim()); S.set('simHere',null); amapReady=null; refreshHome(); show('vHome'); toast('已保存') };
 $('bSetHome').onclick=async()=>{ try{ S.set('home',await getPos()); refreshHome(); toast('已设为家') }catch(e){ toast('定位失败') } };
-function refreshHome(){ $('bHome').style.display=S.get('home',null)?'':'none' }
+function refreshHome(){ $('bHome').style.display=S.get('home',null)?'':'none'; const n=S.get('hist',[]).filter(h=>h.status==='arrived').length; $('countTxt').innerHTML=n?`已去过 <b>${n}</b> 个某处`:'' }
+
+// 开发者模式：连点版本号 5 次开关
+let verTaps=0, verTimer=null;
+function refreshDev(){ $('devBox').style.display=devOn()?'flex':'none' }
+$('verTxt').onclick=()=>{ verTaps++; clearTimeout(verTimer); verTimer=setTimeout(()=>verTaps=0,1500);
+  if(verTaps>=5){ verTaps=0; S.set('dev',!devOn()); refreshDev(); toast(devOn()?'已打开开发者选项':'已关闭开发者选项') } };
 
 // ---------- 启动 ----------
-renderChips(); renderCats(); refreshHome();
-if(trip) beginWalk(); else if(!S.get('key','')) toast('第一次使用：先到“设置”填写高德 Key');
+applySkin(S.get('skin','pencil')); renderChips(); renderCats(); refreshHome();
+if(trip) beginWalk(); else if(!S.get('key','')&&!BUILTIN.key) toast('第一次使用：先到“设置”填写高德 Key');
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
