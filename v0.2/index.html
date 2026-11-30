@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111111">
+<title>某处 0.2</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#111;--fg:#f4f1ea;--dim:#8a8780;--acc:#f2b33d;--card:#1d1d1b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;height:52px}
+header h1{font-size:18px;font-weight:600;letter-spacing:4px}
+header button{background:none;border:none;color:var(--dim);font-size:15px;padding:8px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
+.view{display:none;flex-direction:column;align-items:center;gap:20px;width:100%;max-width:420px}
+.view.on{display:flex}
+.btn{background:var(--acc);color:#111;border:none;border-radius:999px;padding:16px 36px;font-size:17px;font-weight:600;min-width:200px}
+.btn.ghost{background:none;color:var(--fg);border:1px solid #444}
+.btn.small{padding:10px 20px;min-width:0;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.chip{border:1px solid #444;border-radius:999px;padding:8px 16px;font-size:14px;color:var(--dim);background:none}
+.chip.on{border-color:var(--acc);color:var(--acc)}
+#arrowWrap{width:240px;height:240px;display:flex;align-items:center;justify-content:center}
+#arrow{width:200px;height:200px;transition:transform .25s linear}
+#dist{font-size:56px;font-weight:200;font-variant-numeric:tabular-nums}
+#dist small{font-size:20px;color:var(--dim);margin-left:4px}
+.hint{color:var(--dim);font-size:13px;line-height:1.7}
+.place{font-size:28px;font-weight:600}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;width:100%;text-align:left}
+.card b{display:block;font-size:16px;margin-bottom:4px}
+.card span{color:var(--dim);font-size:12px}
+#hist{display:flex;flex-direction:column;gap:10px;width:100%;max-height:34vh;overflow:auto}
+#map{width:100%;height:40vh;border-radius:14px;background:#1a1a1a}
+#pPhoto{width:100%;max-height:34vh;object-fit:cover;border-radius:14px;display:none}
+label{font-size:13px;color:var(--dim);align-self:flex-start}
+input,textarea{width:100%;background:var(--card);border:1px solid #333;color:var(--fg);border-radius:10px;padding:12px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#333;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <button id="bHist">记录</button>
+  <h1>某处 <small style="font-size:11px;color:var(--dim);letter-spacing:0">0.2</small></h1>
+  <button id="bSet">设置</button>
+</header>
+<main>
+  <!-- 首页 -->
+  <section class="view on" id="vHome">
+    <p class="hint">去某个地方。<br>不知道是哪里，只知道方向和距离。</p>
+    <div class="row" id="distChips"></div>
+    <div class="row" id="catChips"></div>
+    <p class="hint" id="nightHint" style="display:none">天黑了，这次先不推荐公园和野外</p>
+    <button class="btn" id="bGo">出发</button>
+    <button class="btn ghost small" id="bHome" style="display:none">回家</button>
+  </section>
+
+  <!-- 行走中 -->
+  <section class="view" id="vWalk">
+    <div id="arrowWrap">
+      <svg id="arrow" viewBox="0 0 100 100"><path d="M50 6 L82 88 L50 70 L18 88 Z" fill="#f2b33d"/></svg>
+    </div>
+    <div id="dist">--<small>m</small></div>
+    <p class="hint" id="walkHint">正在定位…</p>
+    <div class="row">
+      <button class="btn ghost small" id="bStep" style="display:none">模拟：朝箭头走 100 米</button>
+      <button class="btn ghost small" id="bHold">保留</button>
+    </div>
+  </section>
+
+  <!-- 到达 -->
+  <section class="view" id="vArrive">
+    <p class="hint">你到了</p>
+    <img id="pPhoto" alt="" referrerpolicy="no-referrer">
+    <div class="place" id="pName"></div>
+    <p class="hint" id="pMeta"></p>
+    <p class="hint" id="pAddr"></p>
+    <textarea id="memo" rows="3" placeholder="写点什么（可选）"></textarea>
+    <button class="btn" id="bSave">记下来</button>
+  </section>
+
+  <!-- 记录 -->
+  <section class="view" id="vHist">
+    <div id="map"></div>
+    <p class="hint" id="litStat"></p>
+    <div id="hist"></div>
+    <button class="btn ghost small" id="bBack1">返回</button>
+  </section>
+
+  <!-- 设置 -->
+  <section class="view" id="vSet">
+    <label>高德 Web端 Key</label><input id="kKey" autocomplete="off">
+    <label>高德 安全密钥</label><input id="kSec" autocomplete="off">
+    <label>模拟位置（在海外或电脑上测试用，留空=用真实定位）</label>
+    <input id="kSim" placeholder="例：121.4737,31.2304（上海人民广场）" autocomplete="off">
+    <label>到达判定距离（米）</label><input id="kArr" type="number" min="10" max="200">
+    <div class="row">
+      <button class="btn small" id="bSetHome">把当前位置设为家</button>
+    </div>
+    <button class="btn" id="bSaveSet">保存</button>
+    <p class="hint">Key 只保存在这台手机上。</p>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+// ---------- 存储 ----------
+const S = {
+  get(k, d){ try{ const v = localStorage.getItem('dk_'+k); return v===null?d:JSON.parse(v) }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem('dk_'+k, JSON.stringify(v)) }catch(e){} }
+};
+const $ = id => document.getElementById(id);
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2600) }
+function show(v){ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on', x.id===v)) }
+
+// ---------- 坐标：WGS84 -> GCJ02（手机 GPS 是 WGS84，高德是 GCJ02）----------
+function outOfChina(lng,lat){ return lng<72.004||lng>137.8347||lat<0.8293||lat>55.8271 }
+function tLat(x,y){let r=-100+2*x+3*y+.2*y*y+.1*x*y+.2*Math.sqrt(Math.abs(x));r+=(20*Math.sin(6*x*Math.PI)+20*Math.sin(2*x*Math.PI))*2/3;r+=(20*Math.sin(y*Math.PI)+40*Math.sin(y/3*Math.PI))*2/3;r+=(160*Math.sin(y/12*Math.PI)+320*Math.sin(y*Math.PI/30))*2/3;return r}
+function tLng(x,y){let r=300+x+2*y+.1*x*x+.1*x*y+.1*Math.sqrt(Math.abs(x));r+=(20*Math.sin(6*x*Math.PI)+20*Math.sin(2*x*Math.PI))*2/3;r+=(20*Math.sin(x*Math.PI)+40*Math.sin(x/3*Math.PI))*2/3;r+=(150*Math.sin(x/12*Math.PI)+300*Math.sin(x/30*Math.PI))*2/3;return r}
+function wgs2gcj(lng,lat){
+  if(outOfChina(lng,lat)) return [lng,lat];
+  const a=6378245, ee=.00669342162296594323;
+  let dLat=tLat(lng-105,lat-35), dLng=tLng(lng-105,lat-35);
+  const rad=lat/180*Math.PI; let m=Math.sin(rad); m=1-ee*m*m; const sm=Math.sqrt(m);
+  dLat=dLat*180/((a*(1-ee))/(m*sm)*Math.PI); dLng=dLng*180/(a/sm*Math.cos(rad)*Math.PI);
+  return [lng+dLng, lat+dLat];
+}
+
+// ---------- 几何 ----------
+const R=6371000, rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+function distance(a,b){ const dLat=rad(b[1]-a[1]), dLng=rad(b[0]-a[0]); const h=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(h)) }
+function bearing(a,b){ const y=Math.sin(rad(b[0]-a[0]))*Math.cos(rad(b[1])); const x=Math.cos(rad(a[1]))*Math.sin(rad(b[1]))-Math.sin(rad(a[1]))*Math.cos(rad(b[1]))*Math.cos(rad(b[0]-a[0])); return (deg(Math.atan2(y,x))+360)%360 }
+function move(c,bDeg,d){ const b=rad(bDeg); return [c[0]+deg(d*Math.sin(b)/(R*Math.cos(rad(c[1])))), c[1]+deg(d*Math.cos(b)/R)] }
+function fmt(m){ return m>=1000 ? [(m/1000).toFixed(m>=10000?0:1),'km'] : [Math.round(m),'m'] }
+
+// ---------- 距离选择 ----------
+const DISTS=[[500,'500m'],[1000,'1km'],[2000,'2km'],[5000,'5km'],[10000,'10km']];
+let distSel=S.get('dist',1000);
+function renderChips(){ $('distChips').innerHTML=DISTS.map(([v,t])=>`<button class="chip ${v===distSel?'on':''}" data-v="${v}">${t}</button>`).join('') }
+$('distChips').onclick=e=>{ const v=+e.target.dataset.v; if(v){ distSel=v; S.set('dist',v); renderChips() } };
+
+// ---------- 分类 ----------
+// 高德 POI 类型编码
+const CATS={
+  food:{n:'🍜 吃饭',t:'050000'},
+  nature:{n:'🌳 自然',t:'110100|110200'},
+  culture:{n:'🏛 人文',t:'140100|140200|140400|140500|140600|140800|110203|110204|110205'},
+  shop:{n:'🛍 逛街',t:'060100|061000'}
+};
+const CKEYS=Object.keys(CATS);
+let catSel=S.get('cats',CKEYS).filter(k=>CATS[k]); if(!catSel.length) catSel=CKEYS.slice();
+const isNight=()=>{ const h=new Date().getHours(); return h>=19||h<6 };
+function activeCats(){ if(isNight()&&catSel.length>1&&catSel.includes('nature')) return catSel.filter(k=>k!=='nature'); return catSel }
+function renderCats(){
+  const all=catSel.length===CKEYS.length;
+  $('catChips').innerHTML=CKEYS.map(k=>`<button class="chip ${!all&&catSel.includes(k)?'on':''}" data-c="${k}">${CATS[k].n}</button>`).join('')+`<button class="chip ${all?'on':''}" data-c="all">🎲 随便</button>`
+    +`<button class="chip ${S.get('top',false)?'on':''}" data-c="top">⭐ 高分优先</button>`;
+  $('nightHint').style.display=activeCats().length<catSel.length?'':'none';
+}
+$('catChips').onclick=e=>{ const c=e.target.dataset.c; if(!c) return;
+  if(c==='top'){ S.set('top',!S.get('top',false)); renderCats(); return }
+  const all=catSel.length===CKEYS.length;
+  if(c==='all') catSel=CKEYS.slice();
+  else if(all) catSel=[c];
+  else if(catSel.includes(c)){ catSel=catSel.filter(k=>k!==c); if(!catSel.length) catSel=CKEYS.slice() }
+  else catSel.push(c);
+  S.set('cats',catSel); renderCats() };
+
+// ---------- 定位 & 指南针 ----------
+let here=null, heading=null, watchId=null, wakeLock=null, lastAcc=0;
+function simPos(){ const v=S.get('sim',''); const m=v.split(/[,，\s]+/).map(Number); return m.length===2&&m.every(isFinite)?m:null }
+function getPos(){ const sp=simPos(); if(sp) return Promise.resolve(here&&S.get('simHere',null)?here:sp); return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok(wgs2gcj(p.coords.longitude,p.coords.latitude)),no,{enableHighAccuracy:true,timeout:15000})) }
+async function startCompass(){
+  if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
+    try{ if(await DeviceOrientationEvent.requestPermission()!=='granted') toast('没有指南针权限，箭头不会转动') }catch(e){}
+  }
+  const onOri=e=>{
+    let h=null;
+    if(typeof e.webkitCompassHeading==='number') h=e.webkitCompassHeading;          // iOS
+    else if(e.absolute && typeof e.alpha==='number') h=(360-e.alpha)%360;           // Android
+    if(h!==null){ heading=(h+(screen.orientation?screen.orientation.angle:0))%360; render() }
+  };
+  window.addEventListener('deviceorientationabsolute',onOri,true);
+  window.addEventListener('deviceorientation',onOri,true);
+}
+function startWatch(){
+  $('bStep').style.display=simPos()?'':'none';
+  if(simPos()){ here=S.get('simHere',null)||simPos(); render(); return }
+  if(watchId!==null) return;
+  watchId=navigator.geolocation.watchPosition(p=>{ here=wgs2gcj(p.coords.longitude,p.coords.latitude); lastAcc=p.coords.accuracy||0; render() },
+    ()=>{ $('walkHint').textContent='定位失败，请检查定位权限' },{enableHighAccuracy:true,maximumAge:2000});
+}
+function stopWatch(){ if(watchId!==null){ navigator.geolocation.clearWatch(watchId); watchId=null } if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null } }
+async function keepAwake(){ try{ wakeLock=await navigator.wakeLock.request('screen') }catch(e){} }
+
+// ---------- 高德 ----------
+let amapReady=null;
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('无法连接高德服务器，请检查网络')); document.head.appendChild(s) }) }
+function loadAmap(){
+  if(amapReady) return amapReady;
+  const key=S.get('key',''), sec=S.get('sec','');
+  if(!key) return Promise.reject(new Error('请先在“设置”里填写高德 Key'));
+  window._AMapSecurityConfig={securityJsCode:sec};
+  amapReady=(async()=>{
+    if(!window.AMapLoader) await loadScript('https://webapi.amap.com/loader.js');
+    try{ await AMapLoader.load({key,version:'2.0',plugins:['AMap.PlaceSearch']}) }
+    catch(e){ throw new Error('高德加载失败：'+(e&&e.message||e)+'。请确认 Key 的平台是“Web端（JS API）”') }
+    if(typeof AMap==='undefined') throw new Error('高德没有加载成功，请确认 Key 的平台是“Web端（JS API）”');
+  })();
+  amapReady.catch(()=>{ amapReady=null });
+  return amapReady;
+}
+function searchPage(center,radius,types){
+  return new Promise((ok,no)=>{
+    const ps=new AMap.PlaceSearch({type:types,pageSize:25,pageIndex:1,extensions:'all'});
+    ps.searchNearBy('',center,radius,(st,res)=>{
+      if(st==='error'){ const info=typeof res==='string'?res:(res&&res.info)||'未知';
+        no(new Error(/ABROAD/.test(info)?'高德限制了海外网络的每日查询次数，今天用完了。换成国内网络（或回国加速器）、或者明天再试':/OVER_LIMIT/.test(info)?'今天的高德查询次数用完了，明天再试':'高德搜索出错：'+info+'（检查 Key 和安全密钥）')) }
+      else ok(st==='complete'&&res.poiList?res.poiList.pois:[]);
+    });
+  });
+}
+function slim(x,cat){
+  const be=x.biz_ext||{}, ph=x.photos&&x.photos[0]&&x.photos[0].url||'';
+  return {id:x.id,name:x.name,addr:typeof x.address==='string'?x.address:'',type:x.type||'',loc:[x.location.lng,x.location.lat],
+    rating:parseFloat(be.rating)||0,cost:parseFloat(be.cost)||0,photo:ph.replace(/^http:/,'https:'),cat,t:Date.now(),
+    hours:String(be.open_time||(x.business&&(x.business.opentime_today||x.business.opentime_week))||x.opentime_today||x.opentime||x.opentime2||'')};
+}
+// 营业时间：到达时（再留 30 分钟）是否开着。true=开着，false=关着，null=不知道
+function openAt(hours,date){
+  if(!hours) return null;
+  if(/24小时|全天/.test(hours)) return true;
+  const rs=[...hours.matchAll(/(\d{1,2})[:：](\d{2})\s*[-~至到]\s*(?:次日)?(\d{1,2})[:：](\d{2})/g)];
+  if(!rs.length) return null;
+  const now=date.getHours()*60+date.getMinutes();
+  return rs.some(m=>{ const a=+m[1]*60+ +m[2]; let b=+m[3]*60+ +m[4]; if(b<=a) b+=1440;
+    return [now,now+1440].some(t=>t>=a&&t+30<=b) });
+}
+const eta=(from,p)=>new Date(Date.now()+distance(from,p.loc)*1.3/75*60000);   // 步行约 4.5km/h，路线比直线长三成
+async function pickPlace(center,target){
+  await loadAmap();
+  const cats=activeCats();
+  const visited=new Set(S.get('hist',[]).map(h=>h.id));
+  // 地点池：查到的地点存 7 天，下次能用就不再查，节省高德额度
+  let pool=S.get('poiPool',[]).filter(p=>p.loc&&Date.now()-p.t<7*864e5);
+  const inRange=p=>{ const d=distance(center,p.loc); return d>=target*0.6&&d<=target*1.4 };
+  const good=p=>cats.includes(p.cat)&&inRange(p)&&!(p.rating&&p.rating<3.5)&&openAt(p.hours,eta(center,p))!==false;
+  let cand=pool.filter(p=>good(p)&&!visited.has(p.id));
+  for(let i=0;i<2&&cand.length<3;i++){
+    // 在目标距离上随便选一个方向，搜那一圈附近（高德按离中心远近排序，直接搜身边只会搜到很近的）
+    const cat=cats[Math.floor(Math.random()*cats.length)];
+    const pt=move(center,Math.random()*360,target);
+    const got=(await searchPage(pt,Math.max(300,Math.round(target*0.35)),CATS[cat].t)).map(x=>slim(x,cat));
+    const ids=new Set(got.map(p=>p.id)); pool=pool.filter(p=>!ids.has(p.id)).concat(got);
+    cand=pool.filter(p=>good(p)&&!visited.has(p.id));
+  }
+  S.set('poiPool',pool.slice(-400));
+  if(!cand.length) cand=pool.filter(good);                // 都去过了就允许重复
+  if(!cand.length) throw new Error('这个方向附近没找到合适的地点，再点一次出发，或换个距离/分类');
+  const byCat={}; cand.forEach(p=>(byCat[p.cat]=byCat[p.cat]||[]).push(p));
+  // 饭店：有营业时间、确定开着的优先，不知道营业时间的只在没得选时才出
+  if(byCat.food){ const sure=byCat.food.filter(p=>openAt(p.hours,eta(center,p))===true); if(sure.length) byCat.food=sure }
+  // 高分优先：先找 4.5 分以上，没有就 4.0 以上，再没有就不限
+  if(S.get('top',false)) for(const k in byCat){ for(const m of [4.5,4.0]){ const hi=byCat[k].filter(p=>p.rating>=m); if(hi.length){ byCat[k]=hi; break } } }
+  const ks=Object.keys(byCat), list=byCat[ks[Math.floor(Math.random()*ks.length)]];
+  return list[Math.floor(Math.random()*list.length)];
+}
+
+// ---------- 主流程 ----------
+let trip=S.get('trip',null); // {dest:{...}, start, home?}
+function render(){
+  if(!trip||!here) return;
+  const d=distance(here,trip.dest.loc), [n,u]=fmt(d);
+  $('dist').innerHTML=`${n}<small>${u}</small>`;
+  const b=bearing(here,trip.dest.loc);
+  const rot= heading===null ? b : b-heading;
+  $('arrow').style.transform=`rotate(${rot}deg)`;
+  $('walkHint').textContent= heading===null ? '没有指南针数据：箭头以正北为上' : (trip.home?'回家路上':'朝箭头的方向走');
+  addPt();
+  if(d<=S.get('arr',20)) arrive();
+}
+function addPt(){
+  if(!trip||!here||lastAcc>50) return;
+  trip.track=trip.track||[];
+  const last=trip.track[trip.track.length-1];
+  if(last&&distance(last,here)<15) return;
+  trip.track.push([+here[0].toFixed(5),+here[1].toFixed(5)]); S.set('trip',trip);
+}
+function saveTrack(){
+  if(!trip||!trip.track||trip.track.length<2) return;
+  const t=S.get('tracks',[]); t.push({t:trip.start,p:trip.track}); S.set('tracks',t); trip.track=[];
+}
+async function go(){ S.set('simHere',null);
+  $('bGo').disabled=true; $('bGo').textContent='寻找某处…';
+  try{
+    await startCompass();
+    const c=await getPos(); here=c;
+    const dest=await pickPlace(c,distSel);
+    trip={dest,start:Date.now()}; S.set('trip',trip);
+    beginWalk();
+  }catch(e){ toast(e.message||'定位失败，请允许定位权限') }
+  $('bGo').disabled=false; $('bGo').textContent='出发';
+}
+function beginWalk(){ show('vWalk'); $('bHold').textContent=trip.home?'结束':'保留'; startWatch(); keepAwake(); render() }
+function arrive(){
+  stopWatch(); saveTrack();
+  if(trip.home){ toast('到家了'); trip=null; S.set('trip',null); show('vHome'); return }
+  const ds=trip.dest; $('pName').textContent=ds.name; $('pAddr').textContent=ds.addr; $('memo').value='';
+  const meta=[CATS[ds.cat]&&CATS[ds.cat].n, ds.rating&&('评分 '+ds.rating), ds.cost&&('人均 ¥'+Math.round(ds.cost)), ds.hours&&('营业 '+ds.hours)].filter(Boolean);
+  $('pMeta').textContent=meta.join(' · ');
+  const img=$('pPhoto'); img.style.display='none'; img.onload=()=>img.style.display='block'; img.onerror=()=>img.style.display='none'; img.src=ds.photo||'';
+  show('vArrive');
+}
+function record(status,memo){
+  const h=S.get('hist',[]);
+  h.unshift({id:trip.dest.id,name:status==='hold'?'某处':trip.dest.name,real:trip.dest.name,addr:trip.dest.addr,status,memo:memo||'',t:Date.now(),dest:trip.dest});
+  S.set('hist',h); trip=null; S.set('trip',null);
+}
+$('bGo').onclick=go;
+$('bStep').onclick=()=>{ if(!trip||!here) return; here=move(here,bearing(here,trip.dest.loc),Math.min(100,distance(here,trip.dest.loc))); S.set('simHere',here); render() };
+$('bHold').onclick=()=>{ stopWatch(); saveTrack(); if(!trip.home) { record('hold'); toast('已保留，这次去了“某处”') } else { trip=null; S.set('trip',null) } show('vHome'); renderCats() };
+$('bSave').onclick=()=>{ record('arrived',$('memo').value.trim()); show('vHome'); toast('已记下') };
+$('bHome').onclick=async()=>{ const home=S.get('home',null); if(!home) return; await startCompass(); trip={dest:{name:'家',loc:home},home:true,start:Date.now()}; S.set('trip',trip); beginWalk() };
+
+// ---------- 记录 ----------
+function renderHist(){
+  const h=S.get('hist',[]);
+  $('hist').innerHTML=h.length? h.map((x,i)=>`<div class="card" data-i="${i}"><b>${x.status!=='hold'&&x.dest&&CATS[x.dest.cat]?CATS[x.dest.cat].n.split(' ')[0]+' ':''}${esc(x.name)}${x.status==='hold'?' · 保留中':''}</b><span>${new Date(x.t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}${x.memo?' · '+esc(x.memo):''}</span>${x.status==='hold'?'<br><button class="chip" data-resume="'+i+'" style="margin-top:8px">继续去这个某处</button>':''}</div>`).join('') : '<p class="hint">还没有记录</p>';
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) }
+$('hist').onclick=async e=>{
+  const i=e.target.dataset.resume; if(i===undefined) return;
+  const h=S.get('hist',[]), x=h[+i]; h.splice(+i,1); S.set('hist',h);
+  await startCompass(); trip={dest:x.dest,start:Date.now()}; S.set('trip',trip); beginWalk();
+};
+$('bHist').onclick=()=>{ renderHist(); show('vHist'); renderMap() };
+// ---------- 点亮地图 ----------
+let map=null;
+const CW=0.0025, CH=0.002;   // 一块约 220m×220m
+function litCells(){
+  const cells=new Set(); let len=0;
+  S.get('tracks',[]).forEach(tr=>tr.p.forEach((pt,i)=>{
+    const prev=i?tr.p[i-1]:pt, d=distance(prev,pt); len+=d;
+    const n=Math.max(1,Math.ceil(d/60));
+    for(let k=0;k<=n;k++){ const x=prev[0]+(pt[0]-prev[0])*k/n, y=prev[1]+(pt[1]-prev[1])*k/n; cells.add(Math.floor(x/CW)+','+Math.floor(y/CH)) }
+  }));
+  return {cells,len};
+}
+async function renderMap(){
+  const {cells,len}=litCells(), h=S.get('hist',[]);
+  $('litStat').textContent=`点亮了 ${cells.size} 块 · 走了 ${(len/1000).toFixed(1)} km · 到过 ${h.filter(x=>x.status==='arrived').length} 个地方`;
+  try{ await loadAmap() }catch(e){ $('map').style.display='none'; return }
+  $('map').style.display='';
+  if(!map) map=new AMap.Map('map',{mapStyle:'amap://styles/dark',zoom:14,center:here||S.get('home',null)||simPos()||undefined});
+  map.clearMap();
+  const ov=[];
+  cells.forEach(c=>{ const [i,j]=c.split(',').map(Number);
+    ov.push(new AMap.Rectangle({bounds:new AMap.Bounds([i*CW,j*CH],[(i+1)*CW,(j+1)*CH]),fillColor:'#f2b33d',fillOpacity:.35,strokeWeight:0,bubble:true})) });
+  S.get('tracks',[]).forEach(tr=>ov.push(new AMap.Polyline({path:tr.p,strokeColor:'#ffe1a1',strokeWeight:3,strokeOpacity:.9,bubble:true})));
+  h.filter(x=>x.status==='arrived'&&x.dest&&x.dest.loc).forEach(x=>ov.push(new AMap.CircleMarker({center:x.dest.loc,radius:6,fillColor:'#fff',fillOpacity:1,strokeWeight:0})));
+  if(ov.length){ map.add(ov); map.setFitView(ov,false,[30,30,30,30],16) }
+}
+$('bBack1').onclick=()=>show('vHome');
+
+// ---------- 设置 ----------
+$('bSet').onclick=()=>{ $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); $('kSim').value=S.get('sim',''); show('vSet') };
+$('bSaveSet').onclick=()=>{ const clean=v=>v.replace(/[^0-9a-zA-Z]/g,''); S.set('key',clean($('kKey').value)); S.set('sec',clean($('kSec').value)); S.set('arr',Math.max(10,+$('kArr').value||20)); S.set('sim',$('kSim').value.trim()); S.set('simHere',null); amapReady=null; refreshHome(); show('vHome'); toast('已保存') };
+$('bSetHome').onclick=async()=>{ try{ S.set('home',await getPos()); refreshHome(); toast('已设为家') }catch(e){ toast('定位失败') } };
+function refreshHome(){ $('bHome').style.display=S.get('home',null)?'':'none' }
+
+// ---------- 启动 ----------
+renderChips(); renderCats(); refreshHome();
+if(trip) beginWalk(); else if(!S.get('key','')) toast('第一次使用：先到“设置”填写高德 Key');
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
