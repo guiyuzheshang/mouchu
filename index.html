@@ -176,7 +176,7 @@ textarea{resize:none}
     <label class="field"><span class="label">高德 Key（已内置，一般不用填）</span><input id="kKey" autocomplete="off"></label>
     <label class="field"><span class="label">高德安全密钥</span><input id="kSec" autocomplete="off"></label>
     </div>
-    <p class="sub" id="verTxt" style="text-align:center;padding:10px">版本 0.1.11</p>
+    <p class="sub" id="verTxt" style="text-align:center;padding:10px">版本 0.1.12</p>
     <div class="grow"></div>
     <button class="btn" id="bSaveSet">保存</button>
   </section>
@@ -319,18 +319,23 @@ async function pickPlace(center,target){
     for(let p=1;p<=2;p++){ const r=BUILTIN.proxy?await searchViaProxy(center,radius,p):await searchPage(center,radius,p); pois=pois.concat(r); if(r.length<25) break }
     S.set('poiCache',{center,target,t:Date.now(),pois:pois.map(x=>({id:x.id,name:x.name,address:x.address,type:x.type,location:{lng:x.location.lng,lat:x.location.lat},biz_ext:x.biz_ext?{rating:x.biz_ext.rating}:null}))});
   }
-  const visited=new Set(S.get('hist',[]).map(h=>h.id));
+  // 防重复：去过/保留过的、最近抽到过（哪怕中途放弃）的都避开；同名不同门（如“XX公园(东门)”）算同一个
+  const base=n=>String(n||'').replace(/[（(].*?[)）]/g,'').trim();
+  const hist=S.get('hist',[]), recent=S.get('recent',[]);
+  const visited=new Set([...hist.map(h=>h.id),...recent.map(r=>r.id)]);
+  const visitedName=new Set([...hist.map(h=>base(h.real||h.name)),...recent.map(r=>base(r.name))].filter(x=>x&&x!=='某处'));
   const ok=pois.filter(p=>{
     const loc=[p.location.lng,p.location.lat], d=distance(center,loc);
     const rating=parseFloat(p.biz_ext&&p.biz_ext.rating);
     if(!isNaN(rating)&&rating<3.5) return false;          // 有评分的，过滤掉差评地点
     return d>=target*0.6 && d<=target*1.25;
   });
-  let pool=ok.filter(p=>!visited.has(p.id));
-  if(!pool.length) pool=ok;                               // 都去过了就允许重复
+  let pool=ok.filter(p=>!visited.has(p.id)&&!visitedName.has(base(p.name)));
+  if(!pool.length&&ok.length){ pool=ok; toast('这个距离内的地方都去过了，这次可能会重复') }
   if(!pool.length) pool=pois;                             // 距离范围内没有就放宽
   if(!pool.length) throw new Error('附近没有找到合适的地点，换个距离试试');
   const p=pool[Math.floor(Math.random()*pool.length)];
+  S.set('recent',[{id:p.id,name:p.name},...recent].slice(0,30));
   return {id:p.id,name:p.name,addr:p.address||'',type:p.type||'',loc:[p.location.lng,p.location.lat]};
 }
 
@@ -388,10 +393,14 @@ $('bHome').onclick=async()=>{ const home=S.get('home',null); if(!home) return; a
 // ---------- 记录 ----------
 function renderHist(){
   const h=S.get('hist',[]);
-  $('hist').innerHTML=h.length? h.map((x,i)=>`<div class="card">${x.photo?`<img src="${x.photo}" alt="">`:''}<div><b>${esc(x.name)}${x.status==='hold'?' · 保留中':''}</b><span>${new Date(x.t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}${x.memo?' · '+esc(x.memo):''}</span>${x.status==='hold'?'<br><button class="chip" data-resume="'+i+'">继续去这个某处</button>':''}</div></div>`).join('') : '<p class="sub">还没有记录。出发去第一个某处吧。</p>';
+  $('hist').innerHTML=h.length? h.map((x,i)=>`<div class="card">${x.photo?`<img src="${x.photo}" alt="">`:''}<div><b>${esc(x.name)}${x.status==='hold'?' · 保留中':''}</b><span>${new Date(x.t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}${x.memo?' · '+esc(x.memo):''}</span><br>${x.status==='hold'?'<button class="chip" data-resume="'+i+'">继续去这个某处</button> ':''}<button class="chip" data-del="${i}">删除</button></div></div>`).join('') : '<p class="sub">还没有记录。出发去第一个某处吧。</p>';
 }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) }
 $('hist').onclick=async e=>{
+  const del=e.target.dataset.del;
+  if(del!==undefined){ const b=e.target;
+    if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='再点一次确认删除'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent='删除' } },3000); return }
+    const h=S.get('hist',[]); h.splice(+del,1); S.set('hist',h); renderHist(); refreshHome(); toast('已删除'); return }
   const i=e.target.dataset.resume; if(i===undefined) return;
   const h=S.get('hist',[]), x=h[+i]; h.splice(+i,1); S.set('hist',h);
   await startCompass(); trip={dest:x.dest,start:Date.now()}; S.set('trip',trip); beginWalk();
