@@ -227,8 +227,20 @@ function searchPage(center,radius,types){
 function slim(x,cat){
   const be=x.biz_ext||{}, ph=x.photos&&x.photos[0]&&x.photos[0].url||'';
   return {id:x.id,name:x.name,addr:typeof x.address==='string'?x.address:'',type:x.type||'',loc:[x.location.lng,x.location.lat],
-    rating:parseFloat(be.rating)||0,cost:parseFloat(be.cost)||0,photo:ph.replace(/^http:/,'https:'),cat,t:Date.now()};
+    rating:parseFloat(be.rating)||0,cost:parseFloat(be.cost)||0,photo:ph.replace(/^http:/,'https:'),cat,t:Date.now(),
+    hours:String(be.open_time||(x.business&&(x.business.opentime_today||x.business.opentime_week))||x.opentime_today||x.opentime||x.opentime2||'')};
 }
+// 营业时间：到达时（再留 30 分钟）是否开着。true=开着，false=关着，null=不知道
+function openAt(hours,date){
+  if(!hours) return null;
+  if(/24小时|全天/.test(hours)) return true;
+  const rs=[...hours.matchAll(/(\d{1,2})[:：](\d{2})\s*[-~至到]\s*(?:次日)?(\d{1,2})[:：](\d{2})/g)];
+  if(!rs.length) return null;
+  const now=date.getHours()*60+date.getMinutes();
+  return rs.some(m=>{ const a=+m[1]*60+ +m[2]; let b=+m[3]*60+ +m[4]; if(b<=a) b+=1440;
+    return [now,now+1440].some(t=>t>=a&&t+30<=b) });
+}
+const eta=(from,p)=>new Date(Date.now()+distance(from,p.loc)*1.3/75*60000);   // 步行约 4.5km/h，路线比直线长三成
 async function pickPlace(center,target){
   await loadAmap();
   const cats=activeCats();
@@ -236,7 +248,7 @@ async function pickPlace(center,target){
   // 地点池：查到的地点存 7 天，下次能用就不再查，节省高德额度
   let pool=S.get('poiPool',[]).filter(p=>p.loc&&Date.now()-p.t<7*864e5);
   const inRange=p=>{ const d=distance(center,p.loc); return d>=target*0.6&&d<=target*1.4 };
-  const good=p=>cats.includes(p.cat)&&inRange(p)&&!(p.rating&&p.rating<3.5);
+  const good=p=>cats.includes(p.cat)&&inRange(p)&&!(p.rating&&p.rating<3.5)&&openAt(p.hours,eta(center,p))!==false;
   let cand=pool.filter(p=>good(p)&&!visited.has(p.id));
   for(let i=0;i<2&&cand.length<3;i++){
     // 在目标距离上随便选一个方向，搜那一圈附近（高德按离中心远近排序，直接搜身边只会搜到很近的）
@@ -250,6 +262,8 @@ async function pickPlace(center,target){
   if(!cand.length) cand=pool.filter(good);                // 都去过了就允许重复
   if(!cand.length) throw new Error('这个方向附近没找到合适的地点，再点一次出发，或换个距离/分类');
   const byCat={}; cand.forEach(p=>(byCat[p.cat]=byCat[p.cat]||[]).push(p));
+  // 饭店：有营业时间、确定开着的优先，不知道营业时间的只在没得选时才出
+  if(byCat.food){ const sure=byCat.food.filter(p=>openAt(p.hours,eta(center,p))===true); if(sure.length) byCat.food=sure }
   const ks=Object.keys(byCat), list=byCat[ks[Math.floor(Math.random()*ks.length)]];
   return list[Math.floor(Math.random()*list.length)];
 }
@@ -294,7 +308,7 @@ function arrive(){
   stopWatch(); saveTrack();
   if(trip.home){ toast('到家了'); trip=null; S.set('trip',null); show('vHome'); return }
   const ds=trip.dest; $('pName').textContent=ds.name; $('pAddr').textContent=ds.addr; $('memo').value='';
-  const meta=[CATS[ds.cat]&&CATS[ds.cat].n, ds.rating&&('评分 '+ds.rating), ds.cost&&('人均 ¥'+Math.round(ds.cost))].filter(Boolean);
+  const meta=[CATS[ds.cat]&&CATS[ds.cat].n, ds.rating&&('评分 '+ds.rating), ds.cost&&('人均 ¥'+Math.round(ds.cost)), ds.hours&&('营业 '+ds.hours)].filter(Boolean);
   $('pMeta').textContent=meta.join(' · ');
   const img=$('pPhoto'); img.style.display='none'; img.onload=()=>img.style.display='block'; img.onerror=()=>img.style.display='none'; img.src=ds.photo||'';
   show('vArrive');
