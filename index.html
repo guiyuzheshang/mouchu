@@ -28,7 +28,7 @@ main{flex:1;display:flex;flex-direction:column}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:64px;border:none;font-size:20px;font-weight:700;letter-spacing:2px}
 .btn.ghost{height:54px;font-size:17px;letter-spacing:1px}
 .btn.inline{width:auto;padding:0 26px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.row2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;width:100%}
 .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .chip{height:46px;padding:0 4px;font-size:16px;font-weight:700;border:none}
 .ic{display:inline-flex;width:24px;height:24px;flex:none;background:center/contain no-repeat}
@@ -139,6 +139,7 @@ textarea{resize:none}
     <button class="btn ghost" id="bStep" style="display:none">模拟：朝箭头走 100 米</button>
     <div class="row2">
       <button class="btn ghost" id="bHold"><i class="ic" data-i="hold"><svg><use href="#i-hold"/></svg></i><span>保留</span></button>
+      <button class="btn ghost" id="bCancel">取消</button>
       <button class="btn ghost" id="bHome2"><i class="ic" data-i="home"><svg><use href="#i-home"/></svg></i>回家</button>
     </div>
   </section>
@@ -176,7 +177,7 @@ textarea{resize:none}
     <label class="field"><span class="label">高德 Key（已内置，一般不用填）</span><input id="kKey" autocomplete="off"></label>
     <label class="field"><span class="label">高德安全密钥</span><input id="kSec" autocomplete="off"></label>
     </div>
-    <p class="sub" id="verTxt" style="text-align:center;padding:10px">版本 0.1.13</p>
+    <p class="sub" id="verTxt" style="text-align:center;padding:10px">版本 0.1.14</p>
     <div class="grow"></div>
     <button class="btn" id="bSaveSet">保存</button>
   </section>
@@ -364,7 +365,7 @@ async function go(){ S.set('simHere',null);
   }catch(e){ toast(e.message||'定位失败，请允许定位权限') }
   $('bGo').disabled=false; $('bGo').querySelector('span').textContent='出发';
 }
-function beginWalk(){ show('vWalk'); $('bHold').querySelector('span').textContent=trip.home?'结束':'保留'; $('bHome2').style.display=(trip.home||!S.get('home',null))?'none':''; startWatch(); keepAwake(); render() }
+function beginWalk(){ show('vWalk'); $('bHold').querySelector('span').textContent=trip.home?'结束':'保留'; $('bHome2').style.display=(trip.home||!S.get('home',null))?'none':''; $('bCancel').style.display=trip.home?'none':''; startWatch(); keepAwake(); render() }
 function arrive(){
   stopWatch();
   if(trip.home){ toast('到家了'); trip=null; S.set('trip',null); show('vHome'); return }
@@ -380,6 +381,8 @@ function record(status,memo){
 $('bGo').onclick=go;
 $('bStep').onclick=()=>{ if(!trip||!here) return; const d=Math.min(100,distance(here,trip.dest.loc)), b=rad(bearing(here,trip.dest.loc));
   here=[here[0]+deg(d*Math.sin(b)/(R*Math.cos(rad(here[1])))), here[1]+deg(d*Math.cos(b)/R)]; S.set('simHere',here); render() };
+$('bCancel').onclick=()=>{ const b=$('bCancel'); if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='确认取消？'; setTimeout(()=>{ delete b.dataset.sure; b.textContent='取消' },3000); return }
+  delete b.dataset.sure; b.textContent='取消'; stopWatch(); trip=null; S.set('trip',null); show('vHome'); toast('已取消，这次不记录') };
 $('bHold').onclick=()=>{ stopWatch(); if(!trip.home) { record('hold'); toast('已保留，这次去了“某处”') } else { trip=null; S.set('trip',null) } show('vHome') };
 $('bSave').onclick=()=>{ record('arrived',$('memo').value.trim()); refreshHome(); show('vHome'); toast('已记下') };
 // 拍照：压缩到 720px 再存，节省空间
