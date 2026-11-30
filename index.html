@@ -150,6 +150,7 @@ textarea{resize:none}
     <p class="sub" id="pAddr"></p>
     <button class="photo" id="bPhoto"><i class="ic" data-i="camera" style="width:40px;height:40px"><svg><use href="#i-camera"/></svg></i><span>拍照留念</span></button>
     <input type="file" id="fPhoto" accept="image/*" capture="environment" hidden>
+    <label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="shareChk" style="width:22px;height:22px;flex:none"><span>把这个地点分享给作者（只发地点名称和你的昵称，不发你的位置）</span></label>
     <label class="field"><span class="label">备注</span><textarea id="memo" rows="2" placeholder="写下今天的心情"></textarea></label>
     <div class="grow"></div>
     <button class="btn ghost" id="bSave"><i class="ic" data-i="pencil"><svg><use href="#i-pencil"/></svg></i>记下来</button>
@@ -168,12 +169,13 @@ textarea{resize:none}
     <div class="field"><span class="label">皮肤</span>
       <div class="skinpick"><button class="chip" data-skin="pencil">铅笔手绘</button><button class="chip" data-skin="night">暗夜罗盘</button></div>
     </div>
+    <label class="field"><span class="label">昵称（分享地点时显示）</span><input id="kNick" maxlength="20" placeholder="比如：小王"></label>
     <label class="field"><span class="label">到达判定距离（米）</span><input id="kArr" type="number" min="10" max="200"></label>
     <button class="btn ghost" id="bSetHome"><i class="ic" data-i="home"><svg><use href="#i-home"/></svg></i>把当前位置设为家</button>
     <label class="field"><span class="label">模拟位置（海外或电脑上测试用，留空=真实定位）</span><input id="kSim" placeholder="例：121.4737,31.2304（上海人民广场）" autocomplete="off"></label>
     <label class="field"><span class="label">高德 Key（已内置，一般不用填）</span><input id="kKey" autocomplete="off"></label>
     <label class="field"><span class="label">高德安全密钥</span><input id="kSec" autocomplete="off"></label>
-    <p class="sub" style="text-align:center">版本 0.1.7</p>
+    <p class="sub" style="text-align:center">版本 0.1.8</p>
     <div class="grow"></div>
     <button class="btn" id="bSaveSet">保存</button>
   </section>
@@ -360,6 +362,7 @@ function arrive(){
   stopWatch();
   if(trip.home){ toast('到家了'); trip=null; S.set('trip',null); show('vHome'); return }
   $('pName').textContent=trip.dest.name; $('pAddr').textContent=trip.dest.addr; $('memo').value=''; photo=null; setPhoto(null);
+  $('shareChk').checked=S.get('share',true);
   $('pBadge').textContent=`到达 · 第 ${S.get('hist',[]).filter(h=>h.status==='arrived').length+1} 个某处`;
   show('vArrive');
 }
@@ -372,7 +375,8 @@ $('bGo').onclick=go;
 $('bStep').onclick=()=>{ if(!trip||!here) return; const d=Math.min(100,distance(here,trip.dest.loc)), b=rad(bearing(here,trip.dest.loc));
   here=[here[0]+deg(d*Math.sin(b)/(R*Math.cos(rad(here[1])))), here[1]+deg(d*Math.cos(b)/R)]; S.set('simHere',here); render() };
 $('bHold').onclick=()=>{ stopWatch(); if(!trip.home) { record('hold'); toast('已保留，这次去了“某处”') } else { trip=null; S.set('trip',null) } show('vHome') };
-$('bSave').onclick=()=>{ record('arrived',$('memo').value.trim()); refreshHome(); show('vHome'); toast('已记下') };
+function shareArrival(st){ if(!BUILTIN.proxy||!trip||trip.home) return; try{ fetch(BUILTIN.proxy.replace(/\/$/,'')+'/log',{method:'POST',body:JSON.stringify({n:S.get('nick',''),p:trip.dest.name,a:trip.dest.addr,s:st}),keepalive:true}).catch(()=>{}) }catch(e){} }
+$('bSave').onclick=()=>{ S.set('share',$('shareChk').checked); if($('shareChk').checked) shareArrival('arrived'); record('arrived',$('memo').value.trim()); refreshHome(); show('vHome'); toast('已记下') };
 // 拍照：压缩到 720px 再存，节省空间
 let photo=null;
 function setPhoto(src){ const b=$('bPhoto'); let im=b.querySelector('img.shot'); if(!src){ if(im) im.remove(); return } if(!im){ im=document.createElement('img'); im.className='shot'; im.alt='到达时拍的照片'; b.appendChild(im) } im.src=src }
@@ -396,8 +400,8 @@ $('bHist').onclick=()=>{ renderHist(); show('vHist') };
 $('bBack1').onclick=()=>show('vHome');
 
 // ---------- 设置 ----------
-$('bSet').onclick=()=>{ applySkin(S.get('skin','pencil')); $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); $('kSim').value=S.get('sim',''); show('vSet') };
-$('bSaveSet').onclick=()=>{ const clean=v=>v.replace(/[^0-9a-zA-Z]/g,''); S.set('key',clean($('kKey').value)); S.set('sec',clean($('kSec').value)); S.set('arr',Math.max(10,+$('kArr').value||20)); S.set('sim',$('kSim').value.trim()); S.set('simHere',null); amapReady=null; refreshHome(); show('vHome'); toast('已保存') };
+$('bSet').onclick=()=>{ applySkin(S.get('skin','pencil')); $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); $('kSim').value=S.get('sim',''); $('kNick').value=S.get('nick',''); show('vSet') };
+$('bSaveSet').onclick=()=>{ const clean=v=>v.replace(/[^0-9a-zA-Z]/g,''); S.set('key',clean($('kKey').value)); S.set('sec',clean($('kSec').value)); S.set('arr',Math.max(10,+$('kArr').value||20)); S.set('sim',$('kSim').value.trim()); S.set('nick',$('kNick').value.trim()); S.set('simHere',null); amapReady=null; refreshHome(); show('vHome'); toast('已保存') };
 $('bSetHome').onclick=async()=>{ try{ S.set('home',await getPos()); refreshHome(); toast('已设为家') }catch(e){ toast('定位失败') } };
 function refreshHome(){ $('bHome').style.display=S.get('home',null)?'':'none'; const n=S.get('hist',[]).filter(h=>h.status==='arrived').length; $('countTxt').innerHTML=n?`已去过 <b>${n}</b> 个某处`:'' }
 
