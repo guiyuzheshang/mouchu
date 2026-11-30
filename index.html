@@ -286,7 +286,7 @@ function searchPage(center,radius,page){
   return new Promise((ok,no)=>{
     const ps=new AMap.PlaceSearch({type:TYPES,pageSize:25,pageIndex:page,extensions:'all'});
     ps.searchNearBy('',center,radius,(st,res)=>{
-      if(st==='error'){ const info=typeof res==='string'?res:(res&&res.info)||'未知';
+      if(st==='error'){ const info=typeof res==='string'?res:(res&&res.info)||'中转服务连不上（检查阿里云函数是否正常）';
         no(new Error(/ABROAD/.test(info)?'高德限制了海外网络的每日查询次数，今天用完了。换成国内网络（或回国加速器）、或者明天再试':/OVER_LIMIT/.test(info)?'今天的高德查询次数用完了，明天再试':'高德搜索出错：'+info+'（检查 Key 和安全密钥）')) }
       else ok(st==='complete'&&res.poiList?res.poiList.pois:[]);
     });
