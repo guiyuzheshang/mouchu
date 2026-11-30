@@ -96,12 +96,14 @@ input,textarea{width:100%;background:var(--card);border:1px solid #333;color:var
       <button class="btn small" id="bSetHome">把当前位置设为家</button>
     </div>
     <button class="btn" id="bSaveSet">保存</button>
-    <p class="hint">Key 只保存在这台手机上。</p>
+    <p class="hint">已内置 Key 时这里可以留空。自己填的 Key 只保存在这台手机上。</p>
   </section>
 </main>
 <div id="toast"></div>
 
 <script>
+// 内置高德 Key（受域名白名单保护）。设置页填写的 Key 优先。
+const BUILTIN={key:'',sec:''};
 // ---------- 存储 ----------
 const S = {
   get(k, d){ try{ const v = localStorage.getItem('dk_'+k); return v===null?d:JSON.parse(v) }catch(e){ return d } },
@@ -168,7 +170,7 @@ let amapReady=null;
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('无法连接高德服务器，请检查网络')); document.head.appendChild(s) }) }
 function loadAmap(){
   if(amapReady) return amapReady;
-  const key=S.get('key',''), sec=S.get('sec','');
+  const key=S.get('key','')||BUILTIN.key, sec=S.get('sec','')||BUILTIN.sec;
   if(!key) return Promise.reject(new Error('请先在“设置”里填写高德 Key'));
   window._AMapSecurityConfig={securityJsCode:sec};
   amapReady=(async()=>{
@@ -283,7 +285,7 @@ function refreshHome(){ $('bHome').style.display=S.get('home',null)?'':'none' }
 
 // ---------- 启动 ----------
 renderChips(); refreshHome();
-if(trip) beginWalk(); else if(!S.get('key','')) toast('第一次使用：先到“设置”填写高德 Key');
+if(trip) beginWalk(); else if(!S.get('key','')&&!BUILTIN.key) toast('第一次使用：先到“设置”填写高德 Key');
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
