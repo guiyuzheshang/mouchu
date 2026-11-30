@@ -226,6 +226,10 @@ function searchPage(center,radius,types){
     });
   });
 }
+// 过滤掉“杂”的地点：出入口、停车场、厕所、售票处、小区里的小广场、公园里的设施等
+const JUNK_NAME=/(东|西|南|北|正|侧|后|[0-9一二三四五六七八九十]+号)门$|(出入口|入口|出口)$|停车|厕所|卫生间|售票|游客中心|服务中心|管理处|办公|宿舍|小区|社区|家属院|村委|健身|篮球场|足球场|充电|公交|地铁|驿站|-[^-]+$|（[^）]*(门|入口|出口|店)）$|\([^)]*(门|入口|出口)\)$/;
+const JUNK_TYPE=/城市广场|公园内部设施|风景名胜相关|餐饮相关|购物相关场所|便民商店|超级市场|农贸市场|小吃快餐店;.*(便利|早点)|冷饮店|糕饼店|甜品店/;
+const junk=p=>JUNK_NAME.test(p.name)||JUNK_TYPE.test(p.type);
 function slim(x,cat){
   const be=x.biz_ext||{}, ph=x.photos&&x.photos[0]&&x.photos[0].url||'';
   return {id:x.id,name:x.name,addr:typeof x.address==='string'?x.address:'',type:x.type||'',loc:[x.location.lng,x.location.lat],
@@ -246,30 +250,38 @@ const eta=(from,p)=>new Date(Date.now()+distance(from,p.loc)*1.3/75*60000);   //
 async function pickPlace(center,target){
   await loadAmap();
   const cats=activeCats();
-  const visited=new Set(S.get('hist',[]).map(h=>h.id));
+  // 去过的和最近抽到过的都不再出；同一个地方的不同门（括号里不同）也算同一个
+  const base=n=>String(n||'').replace(/[（(][^）)]*[）)]/g,'').replace(/-.*$/,'').trim();
+  const hist=S.get('hist',[]), recent=S.get('recent',[]);
+  const seenId=new Set(hist.map(h=>h.id).concat(recent.map(r=>r.id))), seenName=new Set(hist.map(h=>base(h.real||h.name)).concat(recent.map(r=>base(r.name))).filter(x=>x&&x!=='某处'));
+  const seenP=p=>seenId.has(p.id)||seenName.has(base(p.name));
   // 地点池：查到的地点存 7 天，下次能用就不再查，节省高德额度
   let pool=S.get('poiPool',[]).filter(p=>p.loc&&Date.now()-p.t<7*864e5);
   const inRange=p=>{ const d=distance(center,p.loc); return d>=target*0.6&&d<=target*1.4 };
-  const good=p=>cats.includes(p.cat)&&inRange(p)&&!(p.rating&&p.rating<3.5)&&openAt(p.hours,eta(center,p))!==false;
-  let cand=pool.filter(p=>good(p)&&!visited.has(p.id));
+  const good=p=>cats.includes(p.cat)&&!junk(p)&&inRange(p)&&!(p.rating&&p.rating<3.5)&&openAt(p.hours,eta(center,p))!==false;
+  let cand=pool.filter(p=>good(p)&&!seenP(p));
   for(let i=0;i<2&&cand.length<3;i++){
     // 在目标距离上随便选一个方向，搜那一圈附近（高德按离中心远近排序，直接搜身边只会搜到很近的）
     const cat=cats[Math.floor(Math.random()*cats.length)];
     const pt=move(center,Math.random()*360,target);
     const got=(await searchPage(pt,Math.max(300,Math.round(target*0.35)),CATS[cat].t)).map(x=>slim(x,cat));
     const ids=new Set(got.map(p=>p.id)); pool=pool.filter(p=>!ids.has(p.id)).concat(got);
-    cand=pool.filter(p=>good(p)&&!visited.has(p.id));
+    cand=pool.filter(p=>good(p)&&!seenP(p));
   }
   S.set('poiPool',pool.slice(-400));
   if(!cand.length) cand=pool.filter(good);                // 都去过了就允许重复
   if(!cand.length) throw new Error('这个方向附近没找到合适的地点，再点一次出发，或换个距离/分类');
   const byCat={}; cand.forEach(p=>(byCat[p.cat]=byCat[p.cat]||[]).push(p));
   // 饭店：有营业时间、确定开着的优先，不知道营业时间的只在没得选时才出
+  // 有评分或照片的地方说明有人去过、有人评价，优先出这些
+  for(const k in byCat){ const known=byCat[k].filter(p=>p.rating>0||p.photo); if(known.length) byCat[k]=known }
   if(byCat.food){ const sure=byCat.food.filter(p=>openAt(p.hours,eta(center,p))===true); if(sure.length) byCat.food=sure }
   // 高分优先：先找 4.5 分以上，没有就 4.0 以上，再没有就不限
   if(S.get('top',false)) for(const k in byCat){ for(const m of [4.5,4.0]){ const hi=byCat[k].filter(p=>p.rating>=m); if(hi.length){ byCat[k]=hi; break } } }
   const ks=Object.keys(byCat), list=byCat[ks[Math.floor(Math.random()*ks.length)]];
-  return list[Math.floor(Math.random()*list.length)];
+  const pick=list[Math.floor(Math.random()*list.length)];
+  S.set('recent',[{id:pick.id,name:pick.name}].concat(recent).slice(0,30));
+  return pick;
 }
 
 // ---------- 主流程 ----------
