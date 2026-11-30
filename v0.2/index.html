@@ -227,8 +227,8 @@ function searchPage(center,radius,types){
   });
 }
 // 过滤掉“杂”的地点：出入口、停车场、厕所、售票处、小区里的小广场、公园里的设施等
-const JUNK_NAME=/(东|西|南|北|正|侧|后|[0-9一二三四五六七八九十]+号)门$|(出入口|入口|出口)$|停车|厕所|卫生间|售票|游客中心|服务中心|管理处|办公|宿舍|小区|社区|家属院|村委|健身|篮球场|足球场|充电|公交|地铁|驿站|-[^-]+$|（[^）]*(门|入口|出口|店)）$|\([^)]*(门|入口|出口)\)$/;
-const JUNK_TYPE=/城市广场|公园内部设施|风景名胜相关|餐饮相关|购物相关场所|便民商店|超级市场|农贸市场|小吃快餐店;.*(便利|早点)|冷饮店|糕饼店|甜品店/;
+const JUNK_NAME=/(东|西|南|北|正|侧|后|[0-9一二三四五六七八九十]+号)门$|(出入口|入口|出口)$|停车|厕所|卫生间|售票|游客中心|服务中心|管理处|办公|宿舍|小区|社区|家属院|村委|健身|篮球场|足球场|充电|公交|地铁|驿站|培训|辅导|教育|学校|学院|驾校|幼儿园|早教|托管|琴行|画室|工作室|展厅|展区|[0-9一二三四五六七八九十]+号?(厅|馆|楼|层|室)$|[A-Z0-9]+(区|栋|座)$|-[^-]+$|（[^）]*(门|入口|出口|店)）$|\([^)]*(门|入口|出口)\)$/;
+const JUNK_TYPE=/培训机构|学校|驾校|城市广场|公园内部设施|风景名胜相关|餐饮相关|购物相关场所|便民商店|超级市场|农贸市场|小吃快餐店;.*(便利|早点)|冷饮店|糕饼店|甜品店/;
 const junk=p=>JUNK_NAME.test(p.name)||JUNK_TYPE.test(p.type);
 function slim(x,cat){
   const be=x.biz_ext||{}, ph=x.photos&&x.photos[0]&&x.photos[0].url||'';
@@ -258,7 +258,10 @@ async function pickPlace(center,target){
   // 地点池：查到的地点存 7 天，下次能用就不再查，节省高德额度
   let pool=S.get('poiPool',[]).filter(p=>p.loc&&Date.now()-p.t<7*864e5);
   const inRange=p=>{ const d=distance(center,p.loc); return d>=target*0.6&&d<=target*1.4 };
-  const good=p=>cats.includes(p.cat)&&!junk(p)&&inRange(p)&&!(p.rating&&p.rating<3.5)&&openAt(p.hours,eta(center,p))!==false;
+  let good=p=>cats.includes(p.cat)&&!junk(p)&&inRange(p)&&!(p.rating&&p.rating<3.5)&&openAt(p.hours,eta(center,p))!==false;
+  // 同一个景点里的房间/展厅（名字以另一个地点的名字开头，比如“XX博物馆青铜馆”）不单独出
+  const child=p=>pool.some(q=>q!==p&&q.name.length>=2&&p.name.length>q.name.length&&p.name.startsWith(base(q.name))&&distance(p.loc,q.loc)<1500);
+  const good0=good; good=p=>good0(p)&&!child(p);
   let cand=pool.filter(p=>good(p)&&!seenP(p));
   for(let i=0;i<2&&cand.length<3;i++){
     // 在目标距离上随便选一个方向，搜那一圈附近（高德按离中心远近排序，直接搜身边只会搜到很近的）
