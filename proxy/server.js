@@ -4,7 +4,7 @@
 const http = require('http');
 const JSCODE = process.env.AMAP_JSCODE || '';
 const WSKEY = process.env.AMAP_WS_KEY || '';   // 高德“Web服务”类型的 Key：查询完全在服务器上做
-const ALLOW = (process.env.ALLOW_ORIGIN || 'https://guiyuzheshang.github.io').split(',');
+const ALLOW = (process.env.ALLOW_ORIGIN || 'https://guiyuzheshang.github.io,https://appassets.androidplatform.net').split(',');
 const PORT = process.env.FC_SERVER_PORT || process.env.PORT || 9000;
 const ROUTES = [
   ['/_AMapService/v4/map/styles', 'https://webapi.amap.com/v4/map/styles'],
