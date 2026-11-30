@@ -65,6 +65,7 @@ input,textarea{width:100%;background:var(--card);border:1px solid #333;color:var
     <div id="dist">--<small>m</small></div>
     <p class="hint" id="walkHint">正在定位…</p>
     <div class="row">
+      <button class="btn ghost small" id="bStep" style="display:none">模拟：朝箭头走 100 米</button>
       <button class="btn ghost small" id="bHold">保留</button>
     </div>
   </section>
@@ -88,6 +89,8 @@ input,textarea{width:100%;background:var(--card);border:1px solid #333;color:var
   <section class="view" id="vSet">
     <label>高德 Web端 Key</label><input id="kKey" autocomplete="off">
     <label>高德 安全密钥</label><input id="kSec" autocomplete="off">
+    <label>模拟位置（在海外或电脑上测试用，留空=用真实定位）</label>
+    <input id="kSim" placeholder="例：121.4737,31.2304（上海人民广场）" autocomplete="off">
     <label>到达判定距离（米）</label><input id="kArr" type="number" min="10" max="200">
     <div class="row">
       <button class="btn small" id="bSetHome">把当前位置设为家</button>
@@ -135,7 +138,8 @@ $('distChips').onclick=e=>{ const v=+e.target.dataset.v; if(v){ distSel=v; S.set
 
 // ---------- 定位 & 指南针 ----------
 let here=null, heading=null, watchId=null, wakeLock=null;
-function getPos(){ return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok(wgs2gcj(p.coords.longitude,p.coords.latitude)),no,{enableHighAccuracy:true,timeout:15000})) }
+function simPos(){ const v=S.get('sim',''); const m=v.split(/[,，\s]+/).map(Number); return m.length===2&&m.every(isFinite)?m:null }
+function getPos(){ const sp=simPos(); if(sp) return Promise.resolve(here&&S.get('simHere',null)?here:sp); return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok(wgs2gcj(p.coords.longitude,p.coords.latitude)),no,{enableHighAccuracy:true,timeout:15000})) }
 async function startCompass(){
   if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
     try{ if(await DeviceOrientationEvent.requestPermission()!=='granted') toast('没有指南针权限，箭头不会转动') }catch(e){}
@@ -150,6 +154,8 @@ async function startCompass(){
   window.addEventListener('deviceorientation',onOri,true);
 }
 function startWatch(){
+  $('bStep').style.display=simPos()?'':'none';
+  if(simPos()){ here=S.get('simHere',null)||simPos(); render(); return }
   if(watchId!==null) return;
   watchId=navigator.geolocation.watchPosition(p=>{ here=wgs2gcj(p.coords.longitude,p.coords.latitude); render() },
     ()=>{ $('walkHint').textContent='定位失败，请检查定位权限' },{enableHighAccuracy:true,maximumAge:2000});
@@ -159,25 +165,30 @@ async function keepAwake(){ try{ wakeLock=await navigator.wakeLock.request('scre
 
 // ---------- 高德 ----------
 let amapReady=null;
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('无法连接高德服务器，请检查网络')); document.head.appendChild(s) }) }
 function loadAmap(){
   if(amapReady) return amapReady;
   const key=S.get('key',''), sec=S.get('sec','');
   if(!key) return Promise.reject(new Error('请先在“设置”里填写高德 Key'));
   window._AMapSecurityConfig={securityJsCode:sec};
-  amapReady=new Promise((ok,no)=>{
-    const s=document.createElement('script');
-    s.src=`https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&plugin=AMap.PlaceSearch`;
-    s.onload=()=>ok(); s.onerror=()=>{ amapReady=null; no(new Error('高德加载失败，请检查网络和 Key')) };
-    document.head.appendChild(s);
-  });
+  amapReady=(async()=>{
+    if(!window.AMapLoader) await loadScript('https://webapi.amap.com/loader.js');
+    try{ await AMapLoader.load({key,version:'2.0',plugins:['AMap.PlaceSearch']}) }
+    catch(e){ throw new Error('高德加载失败：'+(e&&e.message||e)+'。请确认 Key 的平台是“Web端（JS API）”') }
+    if(typeof AMap==='undefined') throw new Error('高德没有加载成功，请确认 Key 的平台是“Web端（JS API）”');
+  })();
+  amapReady.catch(()=>{ amapReady=null });
   return amapReady;
 }
 // 有意思的地点类型：风景名胜、公园广场、博物馆、展览馆、美术馆、文化宫、宗教场所
 const TYPES='110000|110100|110200|140100|140200|140400|140500|141400';
 function searchPage(center,radius,page){
-  return new Promise(ok=>{
+  return new Promise((ok,no)=>{
     const ps=new AMap.PlaceSearch({type:TYPES,pageSize:25,pageIndex:page,extensions:'all'});
-    ps.searchNearBy('',center,radius,(st,res)=>ok(st==='complete'&&res.poiList?res.poiList.pois:[]));
+    ps.searchNearBy('',center,radius,(st,res)=>{
+      if(st==='error') no(new Error('高德搜索出错：'+(typeof res==='string'?res:(res&&res.info)||'未知')+'（检查 Key 和安全密钥）'));
+      else ok(st==='complete'&&res.poiList?res.poiList.pois:[]);
+    });
   });
 }
 async function pickPlace(center,target){
@@ -212,7 +223,7 @@ function render(){
   $('walkHint').textContent= heading===null ? '没有指南针数据：箭头以正北为上' : (trip.home?'回家路上':'朝箭头的方向走');
   if(d<=S.get('arr',20)) arrive();
 }
-async function go(){
+async function go(){ S.set('simHere',null);
   $('bGo').disabled=true; $('bGo').textContent='寻找某处…';
   try{
     await startCompass();
@@ -236,6 +247,8 @@ function record(status,memo){
   S.set('hist',h); trip=null; S.set('trip',null);
 }
 $('bGo').onclick=go;
+$('bStep').onclick=()=>{ if(!trip||!here) return; const d=Math.min(100,distance(here,trip.dest.loc)), b=rad(bearing(here,trip.dest.loc));
+  here=[here[0]+deg(d*Math.sin(b)/(R*Math.cos(rad(here[1])))), here[1]+deg(d*Math.cos(b)/R)]; S.set('simHere',here); render() };
 $('bHold').onclick=()=>{ stopWatch(); if(!trip.home) { record('hold'); toast('已保留，这次去了“某处”') } else { trip=null; S.set('trip',null) } show('vHome') };
 $('bSave').onclick=()=>{ record('arrived',$('memo').value.trim()); show('vHome'); toast('已记下') };
 $('bHome').onclick=async()=>{ const home=S.get('home',null); if(!home) return; await startCompass(); trip={dest:{name:'家',loc:home},home:true,start:Date.now()}; S.set('trip',trip); beginWalk() };
@@ -255,8 +268,8 @@ $('bHist').onclick=()=>{ renderHist(); show('vHist') };
 $('bBack1').onclick=()=>show('vHome');
 
 // ---------- 设置 ----------
-$('bSet').onclick=()=>{ $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); show('vSet') };
-$('bSaveSet').onclick=()=>{ S.set('key',$('kKey').value.trim()); S.set('sec',$('kSec').value.trim()); S.set('arr',Math.max(10,+$('kArr').value||20)); amapReady=null; refreshHome(); show('vHome'); toast('已保存') };
+$('bSet').onclick=()=>{ $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); $('kSim').value=S.get('sim',''); show('vSet') };
+$('bSaveSet').onclick=()=>{ S.set('key',$('kKey').value.trim()); S.set('sec',$('kSec').value.trim()); S.set('arr',Math.max(10,+$('kArr').value||20)); S.set('sim',$('kSim').value.trim()); S.set('simHere',null); amapReady=null; refreshHome(); show('vHome'); toast('已保存') };
 $('bSetHome').onclick=async()=>{ try{ S.set('home',await getPos()); refreshHome(); toast('已设为家') }catch(e){ toast('定位失败') } };
 function refreshHome(){ $('bHome').style.display=S.get('home',null)?'':'none' }
 
