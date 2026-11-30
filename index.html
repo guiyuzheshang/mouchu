@@ -173,7 +173,7 @@ textarea{resize:none}
     <label class="field"><span class="label">模拟位置（海外或电脑上测试用，留空=真实定位）</span><input id="kSim" placeholder="例：121.4737,31.2304（上海人民广场）" autocomplete="off"></label>
     <label class="field"><span class="label">高德 Key（已内置，一般不用填）</span><input id="kKey" autocomplete="off"></label>
     <label class="field"><span class="label">高德安全密钥</span><input id="kSec" autocomplete="off"></label>
-    <p class="sub" style="text-align:center">版本 0.1.5</p>
+    <p class="sub" style="text-align:center">版本 0.1.6</p>
     <div class="grow"></div>
     <button class="btn" id="bSaveSet">保存</button>
   </section>
@@ -295,7 +295,10 @@ function searchPage(center,radius,page){
 // 有中转时：查询完全在杭州服务器上完成（不加载高德 JS，没有海外限制）
 async function searchViaProxy(center,radius,page){
   const u=BUILTIN.proxy.replace(/\/$/,'')+`/search?location=${center[0].toFixed(6)},${center[1].toFixed(6)}&radius=${radius}&types=${TYPES}&page=${page}`;
-  let j; try{ j=await (await fetch(u)).json() }catch(e){ throw new Error('连不上中转服务，检查阿里云函数是否正常') }
+  let r; try{ r=await fetch(u) }catch(e){ throw new Error('连不上中转服务，检查阿里云函数是否正常') }
+  if(r.status===404) throw new Error('中转程序还是旧版本：请把新版 server.js 部署到阿里云');
+  if(r.status===403) throw new Error('中转拒绝了请求（来源不对）');
+  let j; try{ j=await r.json() }catch(e){ throw new Error('中转返回异常（HTTP '+r.status+'）') }
   if(j.status!=='1'){ throw new Error(j.info==='NO_WS_KEY'?'中转还没设置 AMAP_WS_KEY':/OVER_LIMIT/.test(j.info||'')?'今天的高德查询次数用完了，明天再试':'高德搜索出错：'+(j.info||'未知')) }
   return (j.pois||[]).map(p=>{ const [lng,lat]=String(p.location).split(',').map(Number); return {id:p.id,name:p.name,address:Array.isArray(p.address)?'':p.address,type:p.type,location:{lng,lat},biz_ext:p.biz_ext&&!Array.isArray(p.biz_ext.rating)?{rating:p.biz_ext.rating}:null} });
 }
