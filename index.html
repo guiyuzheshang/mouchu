@@ -170,10 +170,13 @@ textarea{resize:none}
     </div>
     <label class="field"><span class="label">到达判定距离（米）</span><input id="kArr" type="number" min="10" max="200"></label>
     <button class="btn ghost" id="bSetHome"><i class="ic" data-i="home"><svg><use href="#i-home"/></svg></i>把当前位置设为家</button>
+    <div id="devBox" style="display:none;flex-direction:column;gap:20px">
+    <p class="label" style="color:var(--sub)">开发者选项</p>
     <label class="field"><span class="label">模拟位置（海外或电脑上测试用，留空=真实定位）</span><input id="kSim" placeholder="例：121.4737,31.2304（上海人民广场）" autocomplete="off"></label>
     <label class="field"><span class="label">高德 Key（已内置，一般不用填）</span><input id="kKey" autocomplete="off"></label>
     <label class="field"><span class="label">高德安全密钥</span><input id="kSec" autocomplete="off"></label>
-    <p class="sub" style="text-align:center">版本 0.1.10</p>
+    </div>
+    <p class="sub" id="verTxt" style="text-align:center;padding:10px">版本 0.1.11</p>
     <div class="grow"></div>
     <button class="btn" id="bSaveSet">保存</button>
   </section>
@@ -236,7 +239,8 @@ $('distChips').onclick=e=>{ const v=+(e.target.closest('[data-v]')||{dataset:{}}
 
 // ---------- 定位 & 指南针 ----------
 let here=null, heading=null, watchId=null, wakeLock=null;
-function simPos(){ const v=S.get('sim',''); const m=v.split(/[,，\s]+/).map(Number); return m.length===2&&m.every(isFinite)?m:null }
+function devOn(){ return !!S.get('dev',false) }
+function simPos(){ if(!devOn()) return null; const v=S.get('sim',''); const m=v.split(/[,，\s]+/).map(Number); return m.length===2&&m.every(isFinite)?m:null }
 function getPos(){ const sp=simPos(); if(sp) return Promise.resolve(here&&S.get('simHere',null)?here:sp); return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok(wgs2gcj(p.coords.longitude,p.coords.latitude)),no,{enableHighAccuracy:true,timeout:15000})) }
 async function startCompass(){
   if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
@@ -396,10 +400,16 @@ $('bHist').onclick=()=>{ renderHist(); show('vHist') };
 $('bBack1').onclick=()=>show('vHome');
 
 // ---------- 设置 ----------
-$('bSet').onclick=()=>{ applySkin(S.get('skin','pencil')); $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); $('kSim').value=S.get('sim',''); show('vSet') };
+$('bSet').onclick=()=>{ applySkin(S.get('skin','pencil')); $('kKey').value=S.get('key',''); $('kSec').value=S.get('sec',''); $('kArr').value=S.get('arr',20); $('kSim').value=S.get('sim',''); refreshDev(); show('vSet') };
 $('bSaveSet').onclick=()=>{ const clean=v=>v.replace(/[^0-9a-zA-Z]/g,''); S.set('key',clean($('kKey').value)); S.set('sec',clean($('kSec').value)); S.set('arr',Math.max(10,+$('kArr').value||20)); S.set('sim',$('kSim').value.trim()); S.set('simHere',null); amapReady=null; refreshHome(); show('vHome'); toast('已保存') };
 $('bSetHome').onclick=async()=>{ try{ S.set('home',await getPos()); refreshHome(); toast('已设为家') }catch(e){ toast('定位失败') } };
 function refreshHome(){ $('bHome').style.display=S.get('home',null)?'':'none'; const n=S.get('hist',[]).filter(h=>h.status==='arrived').length; $('countTxt').innerHTML=n?`已去过 <b>${n}</b> 个某处`:'' }
+
+// 开发者模式：连点版本号 5 次开关
+let verTaps=0, verTimer=null;
+function refreshDev(){ $('devBox').style.display=devOn()?'flex':'none' }
+$('verTxt').onclick=()=>{ verTaps++; clearTimeout(verTimer); verTimer=setTimeout(()=>verTaps=0,1500);
+  if(verTaps>=5){ verTaps=0; S.set('dev',!devOn()); refreshDev(); toast(devOn()?'已打开开发者选项':'已关闭开发者选项') } };
 
 // ---------- 启动 ----------
 applySkin(S.get('skin','pencil')); renderChips(); refreshHome();
