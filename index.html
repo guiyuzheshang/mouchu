@@ -103,7 +103,7 @@ input,textarea{width:100%;background:var(--card);border:1px solid #333;color:var
 
 <script>
 // 内置高德 Key（受域名白名单保护）。设置页填写的 Key 优先。
-const BUILTIN={key:'',sec:''};
+const BUILTIN={key:'',sec:'',proxy:''}; // proxy 填中转地址后，安全密钥不再需要
 // ---------- 存储 ----------
 const S = {
   get(k, d){ try{ const v = localStorage.getItem('dk_'+k); return v===null?d:JSON.parse(v) }catch(e){ return d } },
@@ -172,7 +172,7 @@ function loadAmap(){
   if(amapReady) return amapReady;
   const key=S.get('key','')||BUILTIN.key, sec=S.get('sec','')||BUILTIN.sec;
   if(!key) return Promise.reject(new Error('请先在“设置”里填写高德 Key'));
-  window._AMapSecurityConfig={securityJsCode:sec};
+  window._AMapSecurityConfig = (!S.get('key','') && BUILTIN.proxy) ? {serviceHost:BUILTIN.proxy.replace(/\/$/,'')+'/_AMapService'} : {securityJsCode:sec};
   amapReady=(async()=>{
     if(!window.AMapLoader) await loadScript('https://webapi.amap.com/loader.js');
     try{ await AMapLoader.load({key,version:'2.0',plugins:['AMap.PlaceSearch']}) }
