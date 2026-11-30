@@ -1,0 +1,30 @@
+name: build-apk
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'skins/**', 'android/**', '.github/workflows/apk.yml']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Copy web files into the app
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp -r index.html manifest.json icon.svg skins android/app/src/main/assets/www/
+      - name: Build
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+      - name: Publish
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk mouchu.apk
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest mouchu.apk -t "某处 安卓版（最新）" -n "自动打包：${GITHUB_SHA::7}"
+        env: { GH_TOKEN: '${{ github.token }}' }
