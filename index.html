@@ -171,8 +171,9 @@ textarea{resize:none}
     <label class="field"><span class="label">到达判定距离（米）</span><input id="kArr" type="number" min="10" max="200"></label>
     <button class="btn ghost" id="bSetHome"><i class="ic" data-i="home"><svg><use href="#i-home"/></svg></i>把当前位置设为家</button>
     <label class="field"><span class="label">模拟位置（海外或电脑上测试用，留空=真实定位）</span><input id="kSim" placeholder="例：121.4737,31.2304（上海人民广场）" autocomplete="off"></label>
-    <label class="field"><span class="label">高德 Key（已内置时可留空）</span><input id="kKey" autocomplete="off"></label>
+    <label class="field"><span class="label">高德 Key（已内置，一般不用填）</span><input id="kKey" autocomplete="off"></label>
     <label class="field"><span class="label">高德安全密钥</span><input id="kSec" autocomplete="off"></label>
+    <p class="sub" style="text-align:center">版本 0.1.4</p>
     <div class="grow"></div>
     <button class="btn" id="bSaveSet">保存</button>
   </section>
@@ -265,9 +266,11 @@ let amapReady=null;
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('无法连接高德服务器，请检查网络')); document.head.appendChild(s) }) }
 function loadAmap(){
   if(amapReady) return amapReady;
-  const key=S.get('key','')||BUILTIN.key, sec=S.get('sec','')||BUILTIN.sec;
+  // 有中转时一律走中转（查询从国内发出，没有海外限制）；没有中转才用设置里填的 Key 和密钥
+  const useProxy=!!(BUILTIN.proxy&&BUILTIN.key);
+  const key=useProxy?BUILTIN.key:(S.get('key','')||BUILTIN.key), sec=S.get('sec','')||BUILTIN.sec;
   if(!key) return Promise.reject(new Error('请先在“设置”里填写高德 Key'));
-  window._AMapSecurityConfig = (!S.get('key','') && BUILTIN.proxy) ? {serviceHost:BUILTIN.proxy.replace(/\/$/,'')+'/_AMapService'} : {securityJsCode:sec};
+  window._AMapSecurityConfig = useProxy ? {serviceHost:BUILTIN.proxy.replace(/\/$/,'')+'/_AMapService'} : {securityJsCode:sec};
   amapReady=(async()=>{
     if(!window.AMapLoader) await loadScript('https://webapi.amap.com/loader.js');
     try{ await AMapLoader.load({key,version:'2.0',plugins:['AMap.PlaceSearch']}) }
