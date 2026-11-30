@@ -186,7 +186,8 @@ function searchPage(center,radius,page){
   return new Promise((ok,no)=>{
     const ps=new AMap.PlaceSearch({type:TYPES,pageSize:25,pageIndex:page,extensions:'all'});
     ps.searchNearBy('',center,radius,(st,res)=>{
-      if(st==='error') no(new Error('高德搜索出错：'+(typeof res==='string'?res:(res&&res.info)||'未知')+'（检查 Key 和安全密钥）'));
+      if(st==='error'){ const info=typeof res==='string'?res:(res&&res.info)||'未知';
+        no(new Error(/ABROAD/.test(info)?'高德限制了海外网络的每日查询次数，今天用完了。换成国内网络（或回国加速器）、或者明天再试':/OVER_LIMIT/.test(info)?'今天的高德查询次数用完了，明天再试':'高德搜索出错：'+info+'（检查 Key 和安全密钥）')) }
       else ok(st==='complete'&&res.poiList?res.poiList.pois:[]);
     });
   });
@@ -194,8 +195,15 @@ function searchPage(center,radius,page){
 async function pickPlace(center,target){
   await loadAmap();
   const radius=Math.min(Math.round(target*1.25),50000);
-  let pois=[];
-  for(let p=1;p<=4;p++){ const r=await searchPage(center,radius,p); pois=pois.concat(r); if(r.length<25) break }
+  // 缓存：同一地点附近、同一距离再出发时不重复查询，节省高德额度
+  const cache=S.get('poiCache',null);
+  let pois;
+  if(cache&&cache.target===target&&distance(cache.center,center)<300&&Date.now()-cache.t<7*864e5){ pois=cache.pois }
+  else{
+    pois=[];
+    for(let p=1;p<=2;p++){ const r=await searchPage(center,radius,p); pois=pois.concat(r); if(r.length<25) break }
+    S.set('poiCache',{center,target,t:Date.now(),pois:pois.map(x=>({id:x.id,name:x.name,address:x.address,type:x.type,location:{lng:x.location.lng,lat:x.location.lat},biz_ext:x.biz_ext?{rating:x.biz_ext.rating}:null}))});
+  }
   const visited=new Set(S.get('hist',[]).map(h=>h.id));
   const ok=pois.filter(p=>{
     const loc=[p.location.lng,p.location.lat], d=distance(center,loc);
