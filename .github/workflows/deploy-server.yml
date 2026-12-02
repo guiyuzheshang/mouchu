@@ -17,5 +17,5 @@ jobs:
           mkdir -p apk ~/.ssh
           curl -sfL -o apk/mouchu.apk https://github.com/guiyuzheshang/mouchu/releases/download/latest/mouchu.apk || rm -rf apk
           echo "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
-          rsync -az --delete --exclude .git --exclude .github --exclude android --exclude proxy --exclude server \
+          rsync -az --delete --exclude .git --exclude .github --exclude android --exclude server \
             -e "ssh -i ~/.ssh/id -o StrictHostKeyChecking=accept-new" ./ deploy@47.114.57.248:/srv/www/mouchu/
