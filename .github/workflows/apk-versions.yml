@@ -25,6 +25,8 @@ jobs:
           cp -r v${{ matrix.ver }}/. android/app/src/main/assets/www/
           cp -r skins android/app/src/main/assets/skins
           cp -r skins android/app/src/main/assets/www/skins
+          # 0.2 起 App 名字改为“智子探索”；0.1 存档保持“某处”
+          if [ "${{ matrix.ver }}" != "0.1" ]; then sed -i 's/android:label="某处"/android:label="智子探索"/' android/app/src/main/AndroidManifest.xml; fi
       - name: Build
         working-directory: android
         run: gradle assembleDebug --no-daemon
@@ -32,5 +34,5 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk mouchu-${{ matrix.ver }}.apk
           gh release delete v${{ matrix.ver }} -y --cleanup-tag || true
-          gh release create v${{ matrix.ver }} mouchu-${{ matrix.ver }}.apk -t "某处 ${{ matrix.ver }} 安卓版" -n "自动打包：${GITHUB_SHA::7}"
+          gh release create v${{ matrix.ver }} mouchu-${{ matrix.ver }}.apk -t "${{ matrix.ver == '0.1' && '某处' || '智子探索' }} ${{ matrix.ver }} 安卓版" -n "自动打包：${GITHUB_SHA::7}"
         env: { GH_TOKEN: '${{ github.token }}' }
