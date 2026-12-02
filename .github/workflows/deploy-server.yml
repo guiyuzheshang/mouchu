@@ -1,0 +1,21 @@
+name: deploy-server
+# 把网页和最新 APK 推送到自己的阿里云服务器（服务器连不上 GitHub，所以由这里推过去）
+on:
+  workflow_dispatch:
+  push: { branches: [main] }
+  workflow_run: { workflows: [build-apk], types: [completed] }
+concurrency: deploy-server
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Push to server
+        env: { KEY: '${{ secrets.SERVER_KEY }}' }
+        run: |
+          mkdir -p apk ~/.ssh
+          curl -sfL -o apk/mouchu.apk https://github.com/guiyuzheshang/mouchu/releases/download/latest/mouchu.apk || rm -rf apk
+          echo "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          rsync -az --delete --exclude .git --exclude .github --exclude android --exclude proxy --exclude server \
+            -e "ssh -i ~/.ssh/id -o StrictHostKeyChecking=accept-new" ./ deploy@47.114.57.248:/srv/www/mouchu/
